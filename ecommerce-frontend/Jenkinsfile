@@ -1,0 +1,232 @@
+def runCommand(String unixCommand, String windowsCommand, boolean returnStatus = false) {
+    if (isUnix()) {
+        return sh(script: unixCommand, returnStatus: returnStatus)
+    }
+    return bat(script: windowsCommand, returnStatus: returnStatus)
+}
+
+pipeline {
+    agent any
+
+    triggers {
+        githubPush()
+        pollSCM('H/2 * * * *')
+    }
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
+        timestamps()
+    }
+
+    tools {
+        nodejs 'NodeJS-24'
+    }
+
+    parameters {
+        string(name: 'SONARQUBE_SERVER', defaultValue: 'SonarQube', description: 'Nom du serveur configuré dans Jenkins > SonarQube installations.')
+        booleanParam(name: 'SECURITY_BLOCKING', defaultValue: true, description: 'Si coche, un echec de SECURITY bloque le pipeline. Decoche = le stage devient instable et DEPLOY continue.')
+    }
+
+    environment {
+        DOCKER_BUILDKIT = '1'
+    }
+
+    stages {
+        stage('CHECKOUT') {
+            options {
+                timeout(time: 5, unit: 'MINUTES')
+            }
+            steps {
+                checkout scm
+                script {
+                    if (fileExists('ecommerce-frontend/package.json')) {
+                        env.FRONTEND_DIR = 'ecommerce-frontend'
+                    } else if (fileExists('package.json')) {
+                        env.FRONTEND_DIR = '.'
+                    } else {
+                        error('package.json introuvable dans le workspace ou ecommerce-frontend/.')
+                    }
+
+                    if (!fileExists("${env.FRONTEND_DIR}/package-lock.json")) {
+                        error("package-lock.json introuvable dans ${env.FRONTEND_DIR}.")
+                    }
+                    env.FRONTEND_ARCHIVE_PREFIX = env.FRONTEND_DIR == '.' ? '' : "${env.FRONTEND_DIR}/"
+
+                    if (isUnix()) {
+                        env.GIT_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                    } else {
+                        env.GIT_COMMIT = bat(script: '@git rev-parse HEAD', returnStdout: true).trim().readLines().last()
+                    }
+                    String branch = env.BRANCH_NAME ?: env.GIT_LOCAL_BRANCH
+                    if (!branch?.trim()) {
+                        if (isUnix()) {
+                            branch = sh(script: 'git name-rev --name-only HEAD', returnStdout: true).trim()
+                        } else {
+                            branch = bat(script: '@git name-rev --name-only HEAD', returnStdout: true).trim().readLines().last()
+                        }
+                    }
+                    echo "Checkout frontend terminé : branche=${branch}, commit=${env.GIT_COMMIT}"
+                }
+            }
+        }
+
+        stage('BUILD') {
+            options {
+                timeout(time: 15, unit: 'MINUTES')
+            }
+            steps {
+                dir(env.FRONTEND_DIR) {
+                    script {
+                        runCommand('npm ci', 'npm ci')
+                        withEnv(['VITE_API_BASE_URL=/api/v1']) {
+                            runCommand('npm run build', 'npm run build')
+                        }
+                        if (!fileExists('dist/index.html')) {
+                            error('Le build Vite n’a pas généré dist/index.html.')
+                        }
+                        env.FRONTEND_IMAGE = "ecommerce-frontend:${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(12)}"
+                        archiveArtifacts artifacts: 'dist/**', fingerprint: true
+                    }
+                }
+            }
+        }
+
+        stage('QUALITY') {
+            options {
+                timeout(time: 20, unit: 'MINUTES')
+            }
+            steps {
+                dir(env.FRONTEND_DIR) {
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports/quality'
+                        } else {
+                            bat 'if not exist reports\\quality mkdir reports\\quality'
+                        }
+
+                        int hasTestScript = runCommand("node -e \"process.exit(require('./package.json').scripts && require('./package.json').scripts.test ? 0 : 1)\"", "node -e \"process.exit(require('./package.json').scripts && require('./package.json').scripts.test ? 0 : 1)\"", true)
+                        if (hasTestScript == 0) {
+                            runCommand(
+                                'npm test -- --reporter=junit --outputFile=reports/quality/junit.xml',
+                                'npm test -- --reporter=junit --outputFile=reports\\quality\\junit.xml'
+                            )
+                            if (fileExists('reports/quality/junit.xml')) {
+                                junit testResults: 'reports/quality/junit.xml', allowEmptyResults: false
+                            }
+                        } else {
+                            echo 'Aucun script de test automatisé ni framework de tests configuré dans package.json; tests non exécutés.'
+                        }
+
+                        runCommand(
+                            'npm run lint -- --format json --output-file reports/quality/eslint.json',
+                            'npm run lint -- --format json --output-file reports\\quality\\eslint.json'
+                        )
+
+                        withSonarQubeEnv(params.SONARQUBE_SERVER) {
+                            String scannerHome = tool 'SonarScanner'
+                            runCommand(
+                                "\"${scannerHome}/bin/sonar-scanner\" -Dsonar.projectBaseDir=\"${env.WORKSPACE}/${env.FRONTEND_DIR}\"",
+                                "\"${scannerHome}\\bin\\sonar-scanner.bat\" -Dsonar.projectBaseDir=\"${env.WORKSPACE}\\${env.FRONTEND_DIR}\""
+                            )
+                        }
+                    }
+                }
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: "${env.FRONTEND_ARCHIVE_PREFIX}reports/quality/**, ${env.FRONTEND_ARCHIVE_PREFIX}.scannerwork/report-task.txt", allowEmptyArchive: true, fingerprint: true
+                }
+            }
+        }
+
+        stage('SECURITY') {
+            options {
+                timeout(time: 25, unit: 'MINUTES')
+            }
+            steps {
+                dir(env.FRONTEND_DIR) {
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports/security'
+                        } else {
+                            bat 'if not exist reports\\security mkdir reports\\security'
+                        }
+
+                        String trackedFiles = isUnix()
+                            ? sh(script: 'git ls-files', returnStdout: true).trim()
+                            : bat(script: '@git ls-files', returnStdout: true).trim()
+                        def trackedEnvFiles = trackedFiles ? trackedFiles.readLines().findAll { path ->
+                            String name = path.replace('\\', '/').tokenize('/').last()
+                            name == '.env' || (name.startsWith('.env.') && name != '.env.example')
+                        } : []
+                        if (trackedEnvFiles) {
+                            error("Fichiers d’environnement potentiellement sensibles suivis par Git : ${trackedEnvFiles.join(', ')}. Retirez-les de l’index; leurs valeurs ne sont pas affichées.")
+                        }
+
+                        int auditStatus = runCommand(
+                            'npm audit --json --audit-level=high > reports/security/npm-audit.json',
+                            'npm audit --json --audit-level=high > reports\\security\\npm-audit.json',
+                            true
+                        )
+                        int gitleaksStatus = runCommand(
+                            'gitleaks detect --source . --redact --report-format json --report-path reports/security/gitleaks.json --exit-code 1',
+                            'gitleaks detect --source . --redact --report-format json --report-path reports\\security\\gitleaks.json --exit-code 1',
+                            true
+                        )
+                        int trivyStatus = runCommand(
+                            'trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --format json --output reports/security/trivy.json .',
+                            'trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --format json --output reports\\security\\trivy.json .',
+                            true
+                        )
+
+                        if (auditStatus != 0 || gitleaksStatus != 0 || trivyStatus != 0) {
+                            if (params.SECURITY_BLOCKING) {
+                                error("Controles de securite en echec (npm audit=${auditStatus}, Gitleaks=${gitleaksStatus}, Trivy=${trivyStatus}). Voir les rapports archives.")
+                            }
+                            unstable("Controles de securite en echec mais non bloquants (npm audit=${auditStatus}, Gitleaks=${gitleaksStatus}, Trivy=${trivyStatus}). Voir les rapports archives.")
+                        }
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: "${env.FRONTEND_DIR}/reports/security/**", allowEmptyArchive: true, fingerprint: true
+                }
+            }
+        }
+
+        stage('DEPLOY') {
+            steps {
+                script {
+                    env.IMG = "${env.REGISTRY_PREFIX}/ecomflow-frontend:${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(12)}"
+                }
+                sh 'docker build -t "$IMG" ecommerce-frontend'
+                sh 'trivy image --severity CRITICAL --exit-code 1 "$IMG"'
+                withCredentials([usernamePassword(credentialsId: 'registry', usernameVariable: 'U', passwordVariable: 'P')]) {
+                    sh 'echo "$P" | docker login "${REGISTRY_PREFIX%%/*}" -u "$U" --password-stdin && docker push "$IMG"'
+                }
+                sh 'sh ci/deploy.sh frontend "$IMG" dev'
+                sh 'sh ci/deploy.sh frontend "$IMG" recette'
+            }
+        }
+
+        stage('PRODUCTION') {
+            steps {
+                timeout(time: 15, unit: 'MINUTES') {
+                    input message: 'Déployer frontend en production ?', ok: 'Déployer'
+                }
+                sh 'sh ci/deploy.sh frontend "$IMG" prod'
+            }
+        }
+    }
+
+    post {
+        always {
+            deleteDir()
+        }
+    }
+}
