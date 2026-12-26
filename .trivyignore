@@ -1,0 +1,6 @@
+# Risques acceptes : pas de correctif gratuit en Spring Boot 3.5 (migration Boot 4 requise).
+# XsltView (CVE-2026-47884) n'est pas utilise. A revoir avant le 2027-02-28.
+CVE-2026-47884 exp:2027-02-28
+CVE-2026-47890 exp:2027-02-28
+CVE-2026-59313 exp:2027-02-28
+CVE-2026-59414 exp:2027-02-28
