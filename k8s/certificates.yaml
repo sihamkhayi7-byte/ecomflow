@@ -86,5 +86,5 @@ metadata:
   name: frontend
 spec:
   serverName: frontend
-  rootCAsSecrets:
-  - trusted-ca
+  rootCAs:
+  - configMap: trusted-ca

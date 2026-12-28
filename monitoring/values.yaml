@@ -1,10 +1,14 @@
 grafana:
   sidecar: {dashboards: {enabled: true}}
   additionalDataSources:
-    - {name: Loki, type: loki, url: "http://loki.monitoring.svc:3100"}
+    - {name: Loki, uid: ecomflow-loki, type: loki, access: proxy, url: "http://loki.monitoring.svc:3100"}
 prometheus:
   prometheusSpec:
     retention: 7d
+    retentionSize: 2GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 3Gi}}}
     serviceMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
 alertmanager:

@@ -1,31 +1,60 @@
-- hosts: all
+- name: Configurer le laboratoire EcomFlow
+  hosts: all
   become: true
   gather_facts: false
-  environment: {KUBECONFIG: /etc/rancher/k3s/k3s.yaml}
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   tasks:
     - name: Attendre SSH
-      wait_for_connection: {timeout: 300}
+      ansible.builtin.wait_for_connection: {timeout: 300}
       become: false
-    - name: Paquets
-      apt: {name: [curl, openssl], update_cache: true}
-    - name: Installer k3s
-      shell: curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--tls-san {{ inventory_hostname }} --secrets-encryption" sh -
-      args: {creates: /usr/local/bin/k3s}
+    - name: Installer les utilitaires
+      ansible.builtin.apt:
+        name: [curl, openssl, ca-certificates, python3]
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Installer K3s avec chiffrement des secrets
+      ansible.builtin.shell: |
+        set -eo pipefail
+        curl -fsSL https://get.k3s.io | INSTALL_K3S_EXEC="--tls-san {{ inventory_hostname }} --secrets-encryption" sh -
+      args: {creates: /usr/local/bin/k3s, executable: /bin/bash}
+    - name: Activer le service
+      ansible.builtin.systemd_service: {name: k3s, state: started, enabled: true}
+    - name: Attendre le noeud
+      ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=180s
+      register: ready
+      until: ready.rc == 0
+      retries: 10
+      delay: 5
+      changed_when: false
     - name: Installer Helm
-      shell: curl -sfL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-      args: {creates: /usr/local/bin/helm}
-    - name: Copier les manifestes
-      copy: {src: "../{{ item }}", dest: /opt/ecomflow/}
+      ansible.builtin.shell: |
+        set -eo pipefail
+        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      args: {creates: /usr/local/bin/helm, executable: /bin/bash}
+    - name: Synchroniser les configurations
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: /opt/ecomflow/
+        mode: preserve
       loop: [k8s, monitoring]
-    - name: Plateforme et environnements
-      script: setup.sh
+    - name: Configurer les outils et les espaces applicatifs
+      ansible.builtin.script: setup.sh
       environment:
         KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+        PUBLIC_IP: "{{ inventory_hostname }}"
         SLACK_WEBHOOK_URL: "{{ lookup('env', 'SLACK_WEBHOOK_URL') }}"
       no_log: true
-    - name: Récupérer le kubeconfig
-      fetch: {src: /etc/rancher/k3s/k3s.yaml, dest: ../kubeconfig, flat: true}
-    - name: Adresse publique dans le kubeconfig
+    - name: Rapatrier la configuration administrateur
+      ansible.builtin.fetch:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: "{{ playbook_dir }}/../.local/admin.config"
+        flat: true
+    - name: Restreindre le fichier et configurer le point d'accès
       delegate_to: localhost
       become: false
-      replace: {path: ../kubeconfig, regexp: '127\.0\.0\.1', replace: "{{ inventory_hostname }}"}
+      ansible.builtin.replace:
+        path: "{{ playbook_dir }}/../.local/admin.config"
+        regexp: '127\.0\.0\.1'
+        replace: "{{ inventory_hostname }}"
+        mode: '0600'

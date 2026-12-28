@@ -21,7 +21,6 @@ resource "azurerm_network_security_group" "this" {
     for_each = {
       ssh   = { port = "22", src = var.admin_cidr, prio = 100 }
       api   = { port = "6443", src = var.admin_cidr, prio = 110 }
-      http  = { port = "80", src = "*", prio = 120 }
       https = { port = "443", src = "*", prio = 130 }
     }
     content {

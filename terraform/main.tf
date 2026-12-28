@@ -6,18 +6,24 @@ terraform {
   backend "azurerm" {
     resource_group_name = "rg-ecomflow-state"
     container_name      = "tfstate"
-    key                 = "ecomflow.tfstate"
+    key                 = "emsi.tfstate"
   }
 }
 provider "azurerm" {
   features {}
 }
 variable "location" { type = string }
-variable "admin_cidr" { type = string }
+variable "admin_cidr" {
+  type = string
+  validation {
+    condition     = can(cidrnetmask(var.admin_cidr)) && endswith(var.admin_cidr, "/32")
+    error_message = "Indiquer une adresse IPv4 administrateur en /32."
+  }
+}
 variable "vm_size" { default = "Standard_B2as_v2" }
 variable "public_key_path" { default = "~/.ssh/id_rsa.pub" }
 resource "azurerm_resource_group" "this" {
-  name     = "rg-ecomflow"
+  name     = "rg-ecomflow-emsi"
   location = var.location
 }
 module "network" {
