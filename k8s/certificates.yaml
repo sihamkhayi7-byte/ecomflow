@@ -1,0 +1,90 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ecomflow-ca
+spec:
+  isCA: true
+  commonName: ecomflow-__ENV__
+  duration: 43800h
+  secretName: ecomflow-ca
+  issuerRef:
+    kind: ClusterIssuer
+    name: selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: internal
+spec:
+  ca:
+    secretName: ecomflow-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: frontend
+spec:
+  secretName: frontend-tls
+  dnsNames:
+  - frontend
+  - frontend.__ENV__.svc.cluster.local
+  - __ENV__.__IP__.nip.io
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: internal
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: backend
+spec:
+  secretName: backend-tls
+  dnsNames:
+  - backend
+  - backend.__ENV__.svc.cluster.local
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: internal
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgres
+spec:
+  secretName: postgres-tls
+  dnsNames:
+  - postgres
+  - postgres.__ENV__.svc.cluster.local
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: internal
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: redis
+spec:
+  secretName: redis-tls
+  dnsNames:
+  - redis
+  - redis.__ENV__.svc.cluster.local
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: internal
+    kind: Issuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: frontend
+spec:
+  serverName: frontend
+  rootCAsSecrets:
+  - trusted-ca

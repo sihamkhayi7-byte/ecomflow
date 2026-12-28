@@ -17,6 +17,7 @@ RUN apk upgrade --no-cache brotli-libs
 USER 101
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY nginx-cloud.conf /etc/nginx/cloud/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 ENV BACKEND_API_URL=http://backend:8080
