@@ -1,0 +1,17 @@
+server:
+  ssl:
+    enabled: true
+    certificate: file:/tls/tls.crt
+    certificate-private-key: file:/tls/tls.key
+spring:
+  ssl:
+    bundle:
+      pem:
+        cache:
+          truststore:
+            certificate: file:/tls/ca.crt
+  data:
+    redis:
+      ssl:
+        enabled: true
+        bundle: cache

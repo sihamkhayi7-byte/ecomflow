@@ -28,7 +28,7 @@ services:
   backend:
     image: ${BACKEND_IMAGE:?The pipeline must provide the tagged backend image}
     environment:
-      SPRING_PROFILES_ACTIVE: dev
+      SPRING_PROFILES_ACTIVE: recette
       DB_HOST: staging-db
       DB_PORT: 5432
       DB_NAME: ecommerce_staging
