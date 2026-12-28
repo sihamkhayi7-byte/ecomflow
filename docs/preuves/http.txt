@@ -29,3 +29,7 @@ PASS 200 /actuator/prometheus
 ok
     <div id="root"></div>
 Nginx -> API OK 5
+
+Vérification complémentaire sur le poste Windows avec WSL et Docker Desktop
+Après retrait des noms fixes, les quatre services ont atteint l’état healthy.
+Le testeur a confirmé l’ouverture de la boutique, de /actuator/health et de /actuator/prometheus.

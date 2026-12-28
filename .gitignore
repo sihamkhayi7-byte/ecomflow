@@ -53,3 +53,6 @@ dist/
 *.log
 __pycache__/
 .attach_pid*
+
+# Sauvegardes locales des fichiers Compose
+docker-compose*.yml.bak

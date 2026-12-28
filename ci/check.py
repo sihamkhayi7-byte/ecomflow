@@ -41,3 +41,9 @@ assert all(not set(r['resources']) & {'*','secrets','roles','rolebindings'} for 
 dash=json.loads(yaml.safe_load(Path('monitoring/dashboard.yaml').read_text())['data']['ecomflow.json'])
 assert len(dash['panels'])>=5
 print('PASS YAML, Bash, paramètres, RBAC et tableau de bord')
+
+local_services = yaml.safe_load(Path('docker-compose.yml').read_text())['services']
+assert all('container_name' not in service for service in local_services.values())
+assert local_services['app']['environment']['DB_HOST'] == 'postgres'
+assert local_services['app']['environment']['REDIS_HOST'] == 'redis'
+print('PASS Compose : noms de conteneurs automatiques et DNS interne')
