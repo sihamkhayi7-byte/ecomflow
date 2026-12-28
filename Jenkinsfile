@@ -1,194 +1,117 @@
-def runMaven(String arguments, boolean returnStatus = false) {
-    boolean wrapperAvailable = fileExists('.mvn/wrapper/maven-wrapper.jar') &&
-        fileExists('.mvn/wrapper/maven-wrapper.properties')
-    String executable = wrapperAvailable ? (isUnix() ? './mvnw' : 'mvnw.cmd') : 'mvn'
-
-    if (isUnix()) {
-        return sh(script: "${executable} ${arguments}", returnStatus: returnStatus)
-    }
-    return bat(script: "${executable} ${arguments}", returnStatus: returnStatus)
-}
-
-def runCommand(String unixCommand, String windowsCommand, boolean returnStatus = false) {
-    if (isUnix()) {
-        return sh(script: unixCommand, returnStatus: returnStatus)
-    }
-    return bat(script: windowsCommand, returnStatus: returnStatus)
-}
-
 pipeline {
     agent any
-
-    triggers {
-        pollSCM('H/2 * * * *')
-    }
-
+    triggers { pollSCM('H/2 * * * *') }
     options {
+        skipDefaultCheckout(true)
         disableConcurrentBuilds()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 150, unit: 'MINUTES')
         timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '12'))
     }
-
     tools {
-        jdk 'JDK17'
+        jdk 'JDK21'
         maven 'Maven-3.9'
+        nodejs 'NodeJS-24'
     }
-
-    parameters {
-        string(name: 'SONARQUBE_SERVER', defaultValue: 'SonarQube', description: 'Nom du serveur configuré dans Jenkins > SonarQube installations.')
-        string(name: 'NVD_API_KEY_CREDENTIALS_ID', defaultValue: '', description: 'ID Jenkins secret text NVD (optionnel; améliore la limite API).')
-        booleanParam(name: 'SECURITY_BLOCKING', defaultValue: true, description: 'Si coche, un echec de SECURITY bloque le pipeline. Decoche = le stage devient instable et DEPLOY continue.')
-        booleanParam(name: 'RUN_DEPENDENCY_CHECK', defaultValue: false, description: 'Lancer Dependency-Check meme sans cle NVD (tres lent, plus de 30 minutes).')
-    }
-
     environment {
         DOCKER_BUILDKIT = '1'
-        NVD_API_KEY = ''
+        ACCESS_DIR = '/run/ecomflow'
+        VITE_API_BASE_URL = '/api/v1'
     }
-
     stages {
-        stage('CHECKOUT') {
-            options {
-                timeout(time: 5, unit: 'MINUTES')
-            }
+        stage('Source main') {
             steps {
+                deleteDir()
                 checkout scm
+                sh '''set -eu
+                    test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+                    mkdir -p reports
+                    gitleaks git . --redact --report-format json --report-path reports/secrets.json --exit-code 1
+                '''
                 script {
-                    if (isUnix()) {
-                        env.GIT_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                    } else {
-                        env.GIT_COMMIT = bat(script: '@git rev-parse HEAD', returnStdout: true).trim().readLines().last()
-                    }
-                    String branch = env.BRANCH_NAME ?: env.GIT_LOCAL_BRANCH
-                    if (!branch?.trim()) {
-                        if (isUnix()) {
-                            branch = sh(script: 'git name-rev --name-only HEAD', returnStdout: true).trim()
-                        } else {
-                            branch = bat(script: '@git name-rev --name-only HEAD', returnStdout: true).trim().readLines().last()
-                        }
-                    }
-                    echo "Checkout terminé : branche=${branch}, commit=${env.GIT_COMMIT}"
+                    env.VERSION = sh(script: 'git rev-parse --short=12 HEAD', returnStdout: true).trim() + "-${BUILD_NUMBER}"
                 }
             }
         }
-
-        stage('BUILD') {
-            options {
-                timeout(time: 15, unit: 'MINUTES')
-            }
+        stage('Tests et couverture') {
             steps {
-                script {
-                    runMaven('clean compile')
-                    runMaven('package -DskipTests')
-                    env.BACKEND_IMAGE = "ecommerce-backend:${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(12)}"
-                }
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
-            }
-        }
-
-        stage('QUALITY') {
-            options {
-                timeout(time: 25, unit: 'MINUTES')
-            }
-            tools {
-                jdk 'JDK21'
-            }
-            steps {
-                script {
-                    withSonarQubeEnv(params.SONARQUBE_SERVER) {
-                        runMaven('clean verify sonar:sonar')
-                    }
-                    timeout(time: 10, unit: 'MINUTES') {
-                        waitForQualityGate abortPipeline: true
-                    }
+                sh 'mvn -B -ntp clean verify'
+                dir('ecommerce-frontend') {
+                    sh 'npm ci && npm run lint && npm test -- --reporter=junit --outputFile=junit.xml && npm run build'
                 }
             }
             post {
                 always {
-                    junit testResults: 'target/surefire-reports/*.xml, target/failsafe-reports/*.xml', allowEmptyResults: true
-                    archiveArtifacts artifacts: 'target/surefire-reports/**, target/failsafe-reports/**, target/site/jacoco/**', allowEmptyArchive: true, fingerprint: true
+                    junit testResults: 'target/surefire-reports/*.xml,ecommerce-frontend/junit.xml', allowEmptyResults: false
                 }
             }
         }
-
-        stage('SECURITY') {
-            options {
-                timeout(time: 30, unit: 'MINUTES')
-            }
+        stage('SonarQube et SAST') {
             steps {
-                script {
-                    if (isUnix()) {
-                        sh 'mkdir -p reports/security'
-                    } else {
-                        bat 'if not exist reports\\security mkdir reports\\security'
-                    }
-
-                    int dependencyCheckStatus
-                    if (params.NVD_API_KEY_CREDENTIALS_ID?.trim()) {
-                        withCredentials([string(credentialsId: params.NVD_API_KEY_CREDENTIALS_ID, variable: 'NVD_API_KEY')]) {
-                            dependencyCheckStatus = runMaven('org.owasp:dependency-check-maven:12.1.0:check', true)
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -B -ntp sonar:sonar -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
+                    dir('ecommerce-frontend') {
+                        script {
+                            def scanner = tool 'SonarScanner'
+                            withEnv(["SCANNER_HOME=${scanner}"]) {
+                                sh '"$SCANNER_HOME/bin/sonar-scanner" -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
+                            }
                         }
-                    } else if (params.RUN_DEPENDENCY_CHECK) {
-                        dependencyCheckStatus = runMaven('org.owasp:dependency-check-maven:12.1.0:check', true)
-                    } else {
-                        echo 'Dependency-Check ignore : aucune cle NVD (tres lent sans cle). Renseignez NVD_API_KEY_CREDENTIALS_ID ou cochez RUN_DEPENDENCY_CHECK.'
-                        dependencyCheckStatus = 0
                     }
-
-                    int gitleaksStatus = runCommand(
-                        'gitleaks detect --source . --redact --report-format json --report-path reports/security/gitleaks.json --exit-code 1',
-                        'gitleaks detect --source . --redact --report-format json --report-path reports\\security\\gitleaks.json --exit-code 1',
-                        true
-                    )
-                    int trivyStatus = runCommand(
-                        'trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --format json --output reports/security/trivy.json .',
-                        'trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --format json --output reports\\security\\trivy.json .',
-                        true
-                    )
-
-                    if (dependencyCheckStatus != 0 || gitleaksStatus != 0 || trivyStatus != 0) {
-                        if (params.SECURITY_BLOCKING) {
-                            error("Controles de securite en echec (Dependency-Check=${dependencyCheckStatus}, Gitleaks=${gitleaksStatus}, Trivy=${trivyStatus}). Voir les rapports archives.")
-                        }
-                        unstable("Controles de securite en echec mais non bloquants (Dependency-Check=${dependencyCheckStatus}, Gitleaks=${gitleaksStatus}, Trivy=${trivyStatus}). Voir les rapports archives.")
-                    }
-                }
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'reports/security/**, target/dependency-check/**', allowEmptyArchive: true, fingerprint: true
                 }
             }
         }
-
-        stage('DEPLOY') {
+        stage('Dépendances et images') {
             steps {
-                script {
-                    env.IMG = "${env.REGISTRY_PREFIX}/ecomflow-backend:${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(12)}"
-                }
-                sh 'docker build -t "$IMG" .'
-                sh 'trivy image --scanners vuln --timeout 30m --severity CRITICAL --exit-code 1 "$IMG"'
+                sh '''set -eu
+                    (cd ecommerce-frontend && npm audit --audit-level=high --json > ../reports/npm.json)
+                    trivy fs --timeout 30m --scanners vuln --severity CRITICAL --exit-code 1 --format json --output reports/dependencies.json .
+                    docker build --pull -t "$REGISTRY_PREFIX/ecomflow-backend:$VERSION" .
+                    docker build --pull -t "$REGISTRY_PREFIX/ecomflow-frontend:$VERSION" ecommerce-frontend
+                    for app in backend frontend; do
+                      trivy image --timeout 30m --scanners vuln --severity CRITICAL --exit-code 1 --format json --output "reports/$app.json" "$REGISTRY_PREFIX/ecomflow-$app:$VERSION"
+                    done
+                '''
+            }
+        }
+        stage('Publication GHCR') {
+            steps {
                 withCredentials([usernamePassword(credentialsId: 'registry', usernameVariable: 'U', passwordVariable: 'P')]) {
-                    sh 'echo "$P" | docker login "${REGISTRY_PREFIX%%/*}" -u "$U" --password-stdin && docker push "$IMG"'
+                    sh '''set +x
+                        set -eu
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                        printf %s "$P" | docker login ghcr.io -u "$U" --password-stdin
+                        for app in backend frontend; do
+                          image="$REGISTRY_PREFIX/ecomflow-$app:$VERSION"
+                          docker push "$image"
+                          docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" | grep "^$REGISTRY_PREFIX/ecomflow-$app@sha256:" | head -1 > "reports/$app.ref"
+                          test -s "reports/$app.ref"
+                        done
+                    '''
                 }
-                sh 'sh ci/deploy.sh backend "$IMG" dev'
-                sh 'sh ci/deploy.sh backend "$IMG" recette'
             }
         }
-
-        stage('PRODUCTION') {
+        stage('Développement et recette') {
             steps {
-                timeout(time: 15, unit: 'MINUTES') {
-                    input message: 'Déployer backend en production ?', ok: 'Déployer'
+                sh '''set -eu
+                    for ns in dev recette; do bash ci/release.sh "$ns" "$(cat reports/backend.ref)" "$(cat reports/frontend.ref)"; done
+                '''
+            }
+        }
+        stage('Production') {
+            steps {
+                timeout(time: 20, unit: 'MINUTES') {
+                    input message: "Valider en production les deux images ${env.VERSION} vérifiées en recette ?", ok: 'Déployer'
                 }
-                sh 'sh ci/deploy.sh backend "$IMG" prod'
+                sh 'bash ci/release.sh prod "$(cat reports/backend.ref)" "$(cat reports/frontend.ref)"'
             }
         }
     }
-
     post {
         always {
-            deleteDir()
+            archiveArtifacts artifacts: 'reports/**,target/site/jacoco/**,target/surefire-reports/*.xml,ecommerce-frontend/coverage/**,ecommerce-frontend/junit.xml', allowEmptyArchive: true, fingerprint: true
         }
+        cleanup { deleteDir() }
     }
 }

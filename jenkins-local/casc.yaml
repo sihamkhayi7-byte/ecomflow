@@ -5,13 +5,13 @@ jenkins:
           - key: REGISTRY_PREFIX
             value: "ghcr.io/${REGISTRY_USER}"
   systemMessage: "EcomFlow CI/CD local - backend + frontend"
-  numExecutors: 2
+  numExecutors: 1
   securityRealm:
     local:
       allowsSignup: false
       users:
         - id: admin
-          password: "${JENKINS_ADMIN_PASSWORD:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
   authorizationStrategy:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
@@ -59,7 +59,7 @@ credentials:
               scope: GLOBAL
               id: sonar-token
               description: Token SonarQube
-              secret: "${SONAR_TOKEN:-changeme}"
+              secret: "${SONAR_TOKEN}"
           - usernamePassword:
               scope: GLOBAL
               id: registry
@@ -68,50 +68,18 @@ credentials:
 
 jobs:
   - script: |
-      pipelineJob('ecomflow-backend') {
-        description('Backend Spring Boot : CHECKOUT > BUILD > QUALITY > SECURITY > DEPLOY')
+      pipelineJob('ecomflow-release') {
+        description('Spring Boot et React avec promotion commune')
         definition {
           cpsScm {
             scm {
               git {
-                remote { url('file:///source/EcomFlow') }
+                remote { url('https://github.com/sihamkhayi7-byte/ecomflow.git') }
                 branch('*/main')
               }
             }
             scriptPath('Jenkinsfile')
             lightweight(false)
-          }
-        }
-      }
-      pipelineJob('ecomflow-frontend') {
-        description('Frontend React/Vite : CHECKOUT > BUILD > QUALITY > SECURITY > DEPLOY')
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote { url('file:///source/EcomFlow') }
-                branch('*/main')
-              }
-            }
-            scriptPath('ecommerce-frontend/Jenkinsfile')
-            lightweight(false)
-          }
-        }
-      }
-      pipelineJob('ecomflow-all') {
-        description('Lance le backend puis le frontend (le frontend a besoin du reseau staging du backend)')
-        definition {
-          cps {
-            sandbox(true)
-            script('''
-              pipeline {
-                agent any
-                stages {
-                  stage('BACKEND')  { steps { build job: 'ecomflow-backend' } }
-                  stage('FRONTEND') { steps { build job: 'ecomflow-frontend' } }
-                }
-              }
-            ''')
           }
         }
       }

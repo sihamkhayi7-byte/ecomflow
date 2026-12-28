@@ -48,10 +48,8 @@ if ($LASTEXITCODE -ne 0) { throw "Docker n'est pas demarre. Lancez Docker Deskto
 # 1) Secrets locaux (.env, ignore par Git)
 $envFile = Join-Path $PSScriptRoot '.env'
 $cfg = Read-EnvFile $envFile
-if (-not $cfg['JENKINS_ADMIN_PASSWORD']) { $cfg['JENKINS_ADMIN_PASSWORD'] = New-Secret 16 }
+if (-not $cfg['JENKINS_ADMIN_PASSWORD']) { $cfg['JENKINS_ADMIN_PASSWORD'] = New-StrongPassword 20 }
 if (-not $cfg['SONAR_ADMIN_PASSWORD'])   { $cfg['SONAR_ADMIN_PASSWORD']   = New-StrongPassword 20 }
-if (-not $cfg['STAGING_DB_PASSWORD'])    { $cfg['STAGING_DB_PASSWORD']    = New-Secret 20 }
-if (-not $cfg['STAGING_JWT_SECRET'])     { $cfg['STAGING_JWT_SECRET']     = New-Secret 48 }
 Save-EnvFile $envFile $cfg
 
 # 2) SonarQube
@@ -81,13 +79,6 @@ if (-not $cfg['SONAR_TOKEN']) {
     Save-EnvFile $envFile $cfg
 }
 
-$hooks = Invoke-RestMethod "$sonar/api/webhooks/list" -Headers $auth
-if (-not ($hooks.webhooks | Where-Object { $_.name -eq 'jenkins' })) {
-    Write-Host '>> Creation du webhook SonarQube -> Jenkins (Quality Gate)...'
-    Invoke-RestMethod -Method Post "$sonar/api/webhooks/create" -Headers $auth `
-        -Body @{ name = 'jenkins'; url = 'http://jenkins:8080/sonarqube-webhook/' } | Out-Null
-}
-
 # 3) Jenkins (outils, credentials et jobs crees par casc.yaml)
 Write-Host '>> Build et demarrage de Jenkins (la 1ere fois : plusieurs minutes)...'
 docker compose up -d --build jenkins
@@ -102,9 +93,5 @@ Write-Host ''
 Write-Host '=============================================================='
 Write-Host ' Jenkins   : http://localhost:8090   (admin / voir .env)'
 Write-Host ' SonarQube : http://localhost:9000   (admin / voir .env)'
-Write-Host ' Jobs      : ecomflow-backend, ecomflow-frontend, ecomflow-all'
-Write-Host ' Mot de passe Jenkins : ' $cfg['JENKINS_ADMIN_PASSWORD']
-Write-Host '=============================================================='
-Write-Host 'IMPORTANT : Jenkins lit le depot Git (branche master). Faites'
-Write-Host '  git add -A ; git commit -m "ci"   avant de lancer un build.'
-Start-Process 'http://localhost:8090/job/ecomflow-all/'
+Write-Host ' Job : ecomflow-release sur la branche main de GitHub'
+Start-Process 'http://localhost:8090/job/ecomflow-release/'

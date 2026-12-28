@@ -13,7 +13,7 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:alpine
 
 USER root
-RUN apk upgrade --no-cache brotli-libs
+RUN apk upgrade --no-cache
 USER 101
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
