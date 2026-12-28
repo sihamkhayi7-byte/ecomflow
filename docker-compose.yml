@@ -63,6 +63,7 @@ services:
     networks:
       - ecommerce-network
     restart: unless-stopped
+    volumes: ["uploads:/app/uploads"]
 
   frontend:
     build: ./ecommerce-frontend
@@ -75,6 +76,7 @@ services:
     networks: [ecommerce-network]
 
 volumes:
+  uploads:
   postgres_flyway_data:
   redis_data:
 

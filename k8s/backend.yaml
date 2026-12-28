@@ -77,6 +77,8 @@ spec:
             drop:
             - ALL
         volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
         - name: tls
           mountPath: /tls
           readOnly: true
@@ -97,6 +99,9 @@ spec:
               name: app-secrets
               key: JWT_SECRET
       volumes:
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: uploads
       - name: tls
         secret:
           secretName: backend-tls

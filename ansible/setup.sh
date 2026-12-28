@@ -7,7 +7,7 @@ for repo in jetstack=https://charts.jetstack.io prometheus-community=https://pro
   helm repo add "${repo%%=*}" "${repo#*=}" --force-update
 done
 helm repo update
-helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait --timeout 8m
+helm upgrade --install cert-manager jetstack/cert-manager --version v1.22.0 -n cert-manager --create-namespace --set crds.enabled=true --wait --timeout 8m
 kubectl apply -f k8s/issuer.yaml
 kubectl wait clusterissuer/selfsigned --for=condition=Ready --timeout=120s
 kubectl wait crd/serverstransports.traefik.io --for=condition=Established --timeout=120s

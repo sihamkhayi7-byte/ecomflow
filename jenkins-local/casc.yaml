@@ -70,6 +70,7 @@ jobs:
   - script: |
       pipelineJob('ecomflow-release') {
         description('Spring Boot et React avec promotion commune')
+        triggers { scm('H/2 * * * *') }
         definition {
           cpsScm {
             scm {

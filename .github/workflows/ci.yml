@@ -60,6 +60,10 @@ jobs:
           docker cp "$id:/bin/promtool" /tmp/promtool
           docker rm "$id"
           PATH="/tmp:$PATH" make alerts
+          id=$(docker create prom/alertmanager:v0.28.1)
+          docker cp "$id:/bin/alertmanager" /tmp/alertmanager
+          docker rm "$id"
+          PATH="/tmp:$PATH" make notifications
       - name: Construire et contrôler les deux images
         run: |
           docker compose config --quiet

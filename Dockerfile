@@ -21,6 +21,7 @@ COPY --from=build /app/target/*.jar app.jar
 
 # Create a non-root user
 RUN apk upgrade --no-cache && addgroup -S -g 10001 spring && adduser -S -u 10001 spring -G spring
+RUN mkdir -p /app/uploads && chown 10001:10001 /app/uploads
 USER 10001:10001
 
 # Expose port
