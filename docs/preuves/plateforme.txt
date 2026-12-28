@@ -1,0 +1,25 @@
+PASS dev backend
+PASS dev frontend
+PASS recette backend
+PASS recette frontend
+PASS prod backend
+PASS prod frontend
+PASS YAML, Bash, paramètres, RBAC et tableau de bord
+  SUCCESS: 4 rules found
+  SUCCESS
+PASS BackendIndisponible temporisation, déclenchement en dev, prod saine, retour inactif
+PASS TauxErreursEleve temporisation, déclenchement en dev, prod saine, retour inactif
+PASS LatenceElevee temporisation, déclenchement en dev, prod saine, retour inactif
+PASS MemoireElevee temporisation, déclenchement en dev, prod saine, retour inactif
+127.0.0.1 - - [28/Dec/2026 16:16:18] "POST /test HTTP/1.1" 200 -
+127.0.0.1 - - [28/Dec/2026 16:16:18] "POST /test HTTP/1.1" 200 -
+127.0.0.1 - - [28/Dec/2026 16:16:18] "POST /test HTTP/1.1" 200 -
+127.0.0.1 - - [28/Dec/2026 16:16:18] "POST /test HTTP/1.1" 200 -
+PASS notification locale BackendIndisponible
+PASS notification locale TauxErreursEleve
+PASS notification locale LatenceElevee
+PASS notification locale MemoireElevee
+playbook: ansible/site.yml
+Summary: 66 resources found in 6 files - Valid: 40, Invalid: 0, Errors: 0, Skipped: 26
+Counter({'Certificate': 15, 'ServiceMonitor': 3, 'Issuer': 3, 'ServersTransport': 3, 'ClusterIssuer': 1, 'PrometheusRule': 1})
+PASS verification

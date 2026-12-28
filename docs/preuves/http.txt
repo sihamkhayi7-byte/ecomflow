@@ -1,0 +1,31 @@
+PROFIL recette
+PASS 200 /actuator/health/readiness
+PASS 200 /api/v1/products
+PASS 401 /api/v1/users/me
+PASS 201 /api/v1/auth/register
+PASS 200 /api/v1/auth/login
+PASS 200 /api/v1/users/me
+PASS 403 /api/v1/products/admin
+PASS 200 /actuator/prometheus
+PROFIL prod
+PASS 200 /actuator/health/readiness
+PASS 200 /api/v1/products
+PASS 401 /api/v1/users/me
+PASS 201 /api/v1/auth/register
+PASS 200 /api/v1/auth/login
+PASS 200 /api/v1/users/me
+PASS 403 /api/v1/products/admin
+PASS 200 /actuator/prometheus
+PROFIL dev
+PASS 200 /actuator/health/readiness
+PASS 200 /api/v1/products
+PASS 401 /api/v1/users/me
+PASS 201 /api/v1/auth/register
+PASS 200 /api/v1/auth/login
+PASS 200 /api/v1/users/me
+PASS 403 /api/v1/products/admin
+PASS 200 /actuator/prometheus
+{"status":"UP"}TLS OK 5
+ok
+    <div id="root"></div>
+Nginx -> API OK 5

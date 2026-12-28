@@ -1,0 +1,8 @@
+ Test Files  3 passed (3)
+      Tests  7 passed (7)
+Statements   : 4.43% ( 95/2144 )
+Branches     : 4.24% ( 67/1580 )
+Functions    : 3.46% ( 24/692 )
+Lines        : 4.62% ( 90/1944 )
+✓ built in 906ms
+found 0 vulnerabilities

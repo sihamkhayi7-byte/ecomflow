@@ -1,0 +1,17 @@
+[
+  {
+    "cible": "ecommerce-frontend/package-lock.json",
+    "type": "npm",
+    "critiques": 0
+  },
+  {
+    "cible": "pom.xml",
+    "type": "pom",
+    "critiques": 0
+  },
+  {
+    "cible": "Java",
+    "type": "jar",
+    "critiques": 0
+  }
+]
