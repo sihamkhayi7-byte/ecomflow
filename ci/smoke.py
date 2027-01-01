@@ -25,7 +25,9 @@ def call(path, data=None, token=None, expected=200, *, method=None, extra=None):
 
 def csrf():
     value = json.loads(call('/api/v1/auth/csrf'))['token']
-    assert value and any(c.name == 'ECOMFLOW-CSRF' and c.has_nonstandard_attr('HttpOnly') for c in jar)
+    cookie = next(c for c in jar if c.name == 'ECOMFLOW-CSRF')
+    assert value and cookie.has_nonstandard_attr('HttpOnly')
+    assert cookie.get_nonstandard_attr('SameSite') == 'Strict'
     return {'X-XSRF-TOKEN': value}
 
 assert json.loads(call('/actuator/health/readiness'))['status']=='UP'

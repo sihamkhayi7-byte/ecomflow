@@ -67,6 +67,6 @@ class SecurityConfigTest {
         var cookie = Objects.requireNonNull(response.getCookie(COOKIE));
         assertTrue(cookie.isHttpOnly());
         assertFalse(cookie.getSecure());
-        assertTrue(Objects.requireNonNull(response.getHeader(HttpHeaders.SET_COOKIE)).contains("SameSite=Strict"));
+        assertEquals("Strict", cookie.getAttribute("SameSite"));
     }
 }
