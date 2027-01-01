@@ -4,6 +4,24 @@
     "description": "Production-grade e-commerce backend API with JWT authentication",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(pm.request.method)) {",
+          "    const url = pm.variables.replaceIn('{{baseUrl}}/auth/csrf');",
+          "    const response = await pm.sendRequest({ url, method: 'GET' });",
+          "    if (response.code !== 200 || !response.json().token) {",
+          "        throw new Error('Cannot obtain the CSRF token');",
+          "    }",
+          "    pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: response.json().token });",
+          "}"
+        ]
+      }
+    }
+  ],
   "variable": [
     {
       "key": "baseUrl",

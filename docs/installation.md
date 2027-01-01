@@ -112,3 +112,18 @@ CONFIRM_DESTROY=rg-ecomflow-emsi make rebuild
 ```
 
 L’opération valide les références, détruit le laboratoire, recrée la plateforme puis remet les mêmes images approuvées. Elle ne restaure pas les anciennes données. Pour supprimer uniquement le laboratoire en fin de démonstration, utiliser séparément `CONFIRM_DESTROY=rg-ecomflow-emsi make down`. Contrôler ensuite les ressources restantes sur le compte Azure.
+
+### Écritures HTTP et protection CSRF
+
+Déployer le backend et le frontend de cette même révision ensemble.
+Le client React demande un jeton avant chaque écriture, y compris avant
+la connexion et l’inscription. Les requêtes simultanées partagent cette
+demande. Aucun changement de configuration du Quality Gate n’est requis.
+
+Pour un autre client, appeler `GET /api/v1/auth/csrf` avant l’écriture.
+Conserver le cookie HttpOnly `ECOMFLOW-CSRF` et renvoyer le champ JSON
+`token` dans l’en-tête `X-XSRF-TOKEN` avec ce même cookie. Sur une route
+privée, transmettre également le JWT dans `Authorization: Bearer …`.
+Garder le gestionnaire de cookies activé dans Postman et réimporter
+la collection mise à jour. Utiliser le même hôte pour les deux appels.
+En HTTPS, définir `APP_ORIGIN` sur l’origine exacte du site.

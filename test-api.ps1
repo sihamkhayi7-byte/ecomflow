@@ -16,6 +16,14 @@ try {
     exit 1
 }
 
+# Keep the HttpOnly cookie in the same session as each masked CSRF token.
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+function Get-EcomFlowCsrfHeaders {
+    $csrf = Invoke-RestMethod -Uri "$baseUrl/auth/csrf" -WebSession $session -ErrorAction Stop
+    if (-not $csrf.token) { throw "Missing CSRF token" }
+    return @{ "X-XSRF-TOKEN" = $csrf.token }
+}
+
 # Test 2: Register a new user
 Write-Host "`nTest 2: Registering a new user..." -ForegroundColor Yellow
 $registerBody = @{
@@ -25,7 +33,7 @@ $registerBody = @{
 } | ConvertTo-Json
 
 try {
-    $response = Invoke-WebRequest -Uri "$baseUrl/auth/register" -Method POST -Body $registerBody -ContentType "application/json"
+    $response = Invoke-WebRequest -Uri "$baseUrl/auth/register" -Method POST -WebSession $session -Headers (Get-EcomFlowCsrfHeaders) -Body $registerBody -ContentType "application/json"
     Write-Host "✓ User registered successfully" -ForegroundColor Green
 } catch {
     if ($_.Exception.Response.StatusCode -eq 500) {
@@ -43,11 +51,10 @@ $loginBody = @{
 } | ConvertTo-Json
 
 try {
-    $response = Invoke-WebRequest -Uri "$baseUrl/auth/login" -Method POST -Body $loginBody -ContentType "application/json"
+    $response = Invoke-WebRequest -Uri "$baseUrl/auth/login" -Method POST -WebSession $session -Headers (Get-EcomFlowCsrfHeaders) -Body $loginBody -ContentType "application/json"
     $loginData = $response.Content | ConvertFrom-Json
     $token = $loginData.token
     Write-Host "✓ Login successful" -ForegroundColor Green
-    Write-Host "  Token: $($token.Substring(0, 20))..." -ForegroundColor Gray
     Write-Host "  User ID: $($loginData.id)" -ForegroundColor Gray
     Write-Host "  Roles: $($loginData.roles -join ', ')" -ForegroundColor Gray
 } catch {

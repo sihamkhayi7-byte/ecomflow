@@ -2,13 +2,10 @@ package com.ecommerce.config;
 
 import com.ecommerce.security.JwtAuthenticationEntryPoint;
 import com.ecommerce.security.JwtAuthenticationFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -55,15 +52,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf
-                        .csrfTokenRepository(new CookieCsrfTokenRepository())
-                        .ignoringRequestMatchers(SecurityConfig::usesExplicitApiCredentials))
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens(appOrigin)))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler)
                         .accessDeniedHandler((req, res, denied) -> res.setStatus(403)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/prometheus").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/settings").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/uploads/files/**").permitAll()
@@ -93,21 +89,17 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Only these two JSON endpoints accept credentials in the request body.
-    // For other API writes the browser must explicitly send a Bearer token. The JWT filter
-    // still verifies its signature and Spring enforces the route permissions.
-    static boolean usesExplicitApiCredentials(HttpServletRequest request) {
-        String path = request.getServletPath();
-        if (!path.startsWith("/api/v1/")) {
-            return false;
-        }
-        if (path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/register")) {
-            String type = request.getContentType();
-            return HttpMethod.POST.matches(request.getMethod()) && type != null
-                    && MediaType.APPLICATION_JSON_VALUE.equalsIgnoreCase(type.split(";", 2)[0].trim());
-        }
-        String auth = request.getHeader(HttpHeaders.AUTHORIZATION);
-        return auth != null && auth.startsWith("Bearer ") && !auth.substring(7).isBlank();
+    // Share CSRF state across replicas without requiring a sticky HTTP session.
+    static CookieCsrfTokenRepository csrfTokens(String origin) {
+        CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
+        repository.setCookieName("ECOMFLOW-CSRF");
+        repository.setCookieCustomizer(cookie -> {
+            cookie.httpOnly(true).sameSite("Strict");
+            if (origin.startsWith("https://")) {
+                cookie.secure(true);
+            }
+        });
+        return repository;
     }
 
     @Bean
@@ -116,7 +108,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(java.util.List.of(appOrigin));
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
-        configuration.setAllowCredentials(false);
+        configuration.setAllowCredentials(true);
         org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
