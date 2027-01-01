@@ -130,6 +130,7 @@ const CustomersPage = () => {
               />
             </div>
             <select
+              aria-label="Statut du client"
               className="ef-select"
               style={{ width: 170 }}
               value={statusFilter}
@@ -187,11 +188,11 @@ const CustomersPage = () => {
                   <table className="ef-table">
                     <thead>
                       <tr>
-                        <th>ID</th>
-                        <th>Date</th>
-                        <th>Articles</th>
-                        <th>Total</th>
-                        <th>Statut</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Articles</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Statut</th>
                       </tr>
                     </thead>
                     <tbody>

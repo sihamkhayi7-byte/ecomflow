@@ -114,6 +114,7 @@ const StockMovementsPage = () => {
             </div>
 
             <select
+              aria-label="Type de mouvement"
               className="ef-select"
               style={{ width: 175 }}
               value={typeFilter}

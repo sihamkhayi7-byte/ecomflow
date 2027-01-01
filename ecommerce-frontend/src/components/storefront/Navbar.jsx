@@ -1,5 +1,6 @@
+import useAppNavigate from '../../hooks/useAppNavigate';
 import { useState, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   Layers,
   Search,
@@ -22,7 +23,7 @@ const Navbar = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { itemCount } = useCart();
   const { settings } = useSettings();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
@@ -93,25 +94,26 @@ const Navbar = () => {
               type="button"
               className="store-nav-link"
               style={{ border: 'none', background: 'transparent', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              aria-expanded={catMenuOpen}
               onClick={() => setCatMenuOpen((o) => !o)}
             >
               Catégories <ChevronDown size={14} />
             </button>
             {catMenuOpen && (
               <div className="admin-profile-menu" style={{ left: 0, right: 'auto', width: 230 }}>
-                <button
-                  type="button"
+                <Link
+                  to="/shop"
                   className="admin-profile-menu-item"
-                  onClick={() => { setCatMenuOpen(false); navigate('/shop'); }}
+                  onClick={() => setCatMenuOpen(false)}
                 >
                   Toutes les catégories
-                </button>
+                </Link>
                 {categories.map((cat) => (
-                  <button
+                  <Link
                     key={cat.id}
-                    type="button"
+                    to={`/shop?categoryId=${cat.id}`}
                     className="admin-profile-menu-item"
-                    onClick={() => { setCatMenuOpen(false); navigate(`/shop?categoryId=${cat.id}`); }}
+                    onClick={() => setCatMenuOpen(false)}
                   >
                     <span>{cat.name}</span>
                     {cat.productsCount !== undefined && (
@@ -119,7 +121,7 @@ const Navbar = () => {
                         {cat.productsCount}
                       </span>
                     )}
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}
@@ -130,7 +132,7 @@ const Navbar = () => {
           <div className="ef-search">
             <Search size={15} className="ef-search-icon" />
             <input
-              type="search"
+              type="search" aria-label="Rechercher dans la boutique"
               className="ef-input"
               placeholder="Rechercher des produits..."
               value={search}
@@ -157,6 +159,7 @@ const Navbar = () => {
               <button
                 type="button"
                 className="store-icon-btn"
+                aria-expanded={accountOpen}
                 onClick={() => setAccountOpen((o) => !o)}
               >
                 <User size={17} />
@@ -166,28 +169,28 @@ const Navbar = () => {
               {accountOpen && (
                 <div className="admin-profile-menu">
                   {isAdmin() && (
-                    <button
-                      type="button"
+                    <Link
+                      to="/admin"
                       className="admin-profile-menu-item"
-                      onClick={() => { setAccountOpen(false); navigate('/admin'); }}
+                      onClick={() => setAccountOpen(false)}
                     >
                       <LayoutDashboard size={15} /> Admin Dashboard
-                    </button>
+                    </Link>
                   )}
-                  <button
-                    type="button"
+                  <Link
+                    to="/my-orders"
                     className="admin-profile-menu-item"
-                    onClick={() => { setAccountOpen(false); navigate('/my-orders'); }}
+                    onClick={() => setAccountOpen(false)}
                   >
                     <Package size={15} /> Mes commandes
-                  </button>
-                  <button
-                    type="button"
+                  </Link>
+                  <Link
+                    to="/account"
                     className="admin-profile-menu-item"
-                    onClick={() => { setAccountOpen(false); navigate('/account'); }}
+                    onClick={() => setAccountOpen(false)}
                   >
                     <User size={15} /> Mon compte
-                  </button>
+                  </Link>
                   <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', margin: '6px 0' }} />
                   <button
                     type="button"
@@ -236,7 +239,7 @@ const Navbar = () => {
             <div className="ef-search">
               <Search size={15} className="ef-search-icon" />
               <input
-                type="search"
+                type="search" aria-label="Rechercher dans la boutique"
                 className="ef-input"
                 placeholder="Rechercher des produits..."
                 value={search}

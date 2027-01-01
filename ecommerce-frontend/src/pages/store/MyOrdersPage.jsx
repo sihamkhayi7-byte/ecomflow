@@ -34,7 +34,7 @@ const MyOrdersPage = () => {
   }, []);
 
   useEffect(() => {
-    loadOrders();
+    void loadOrders();
   }, [loadOrders]);
 
   const handleCancelOrder = async () => {
@@ -122,10 +122,10 @@ const MyOrdersPage = () => {
                       <table className="ef-table">
                         <thead>
                           <tr>
-                            <th>Produit</th>
-                            <th>Prix unitaire</th>
-                            <th>Quantité</th>
-                            <th className="text-right">Sous-total</th>
+                            <th scope="col">Produit</th>
+                            <th scope="col">Prix unitaire</th>
+                            <th scope="col">Quantité</th>
+                            <th scope="col" className="text-right">Sous-total</th>
                           </tr>
                         </thead>
                         <tbody>

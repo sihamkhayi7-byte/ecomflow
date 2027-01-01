@@ -41,14 +41,14 @@ const NotificationsPage = () => {
   }, [typeFilter, unreadOnly]);
 
   useEffect(() => {
-    loadNotifications();
+    void loadNotifications();
   }, [loadNotifications]);
 
   const handleMarkRead = async (id) => {
     try {
       await adminService.markNotificationRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-      outletCtx?.refreshUnreadCount?.();
+      await outletCtx?.refreshUnreadCount?.();
     } catch {
       toast.error('Impossible de marquer la notification comme lue.');
     }
@@ -58,7 +58,7 @@ const NotificationsPage = () => {
     try {
       await adminService.markAllNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      outletCtx?.refreshUnreadCount?.();
+      await outletCtx?.refreshUnreadCount?.();
       toast.success('Toutes les notifications ont été marquées comme lues.');
     } catch {
       toast.error('Impossible de marquer toutes les notifications comme lues.');

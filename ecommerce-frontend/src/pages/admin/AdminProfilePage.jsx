@@ -1,39 +1,38 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import useAppNavigate from '../../hooks/useAppNavigate';
+import { useState } from 'react';
+import useFormLoad from '../../hooks/useFormLoad';
 import { Save, LogOut } from 'lucide-react';
 import userService from '../../services/userService';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/common/Button';
 import StatusBadge from '../../components/common/StatusBadge';
+import ErrorState from '../../components/common/ErrorState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import { formatDate } from '../../utils/formatPrice';
 
 const AdminProfilePage = () => {
   const { logout, refreshUser } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const toast = useToast();
 
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', avatarUrl: '' });
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    userService
-      .getProfile()
-      .then((data) => {
-        setProfile(data);
-        setForm({
-          fullName: data.fullName || '',
-          email: data.email || '',
-          phone: data.phone || '',
-          avatarUrl: data.avatarUrl || '',
-        });
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { loading, loadFailed, retry } = useFormLoad(
+    () => userService.getProfile(),
+    (data) => {
+      setProfile(data);
+      setForm({
+        fullName: data.fullName || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        avatarUrl: data.avatarUrl || '',
+      });
+    }
+  );
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -66,6 +65,7 @@ const AdminProfilePage = () => {
   };
 
   if (loading) return <LoadingSkeleton variant="table" rows={5} />;
+  if (loadFailed) return <ErrorState onRetry={retry} />;
 
   const initials = (profile?.fullName || profile?.username || 'AD').slice(0, 2).toUpperCase();
 
@@ -111,8 +111,9 @@ const AdminProfilePage = () => {
 
             <div className="ef-form-grid">
               <div className="ef-field">
-                <label className="ef-label">Nom complet</label>
+                <label htmlFor="admin-profile-full-name" className="ef-label">Nom complet</label>
                 <input
+                  id="admin-profile-full-name"
                   type="text"
                   className="ef-input"
                   value={form.fullName}
@@ -120,8 +121,9 @@ const AdminProfilePage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Email *</label>
+                <label htmlFor="admin-profile-email" className="ef-label">Email *</label>
                 <input
+                  id="admin-profile-email"
                   type="email"
                   className="ef-input"
                   value={form.email}
@@ -133,8 +135,9 @@ const AdminProfilePage = () => {
 
             <div className="ef-form-grid">
               <div className="ef-field">
-                <label className="ef-label">Téléphone</label>
+                <label htmlFor="admin-profile-phone" className="ef-label">Téléphone</label>
                 <input
+                  id="admin-profile-phone"
                   type="text"
                   className="ef-input"
                   value={form.phone}
@@ -142,8 +145,9 @@ const AdminProfilePage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Photo URL</label>
+                <label htmlFor="admin-profile-avatar-url" className="ef-label">Photo URL</label>
                 <input
+                  id="admin-profile-avatar-url"
                   type="url"
                   className="ef-input"
                   placeholder="https://..."
@@ -167,8 +171,9 @@ const AdminProfilePage = () => {
           </div>
           <form onSubmit={handlePasswordSubmit} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="ef-field">
-              <label className="ef-label">Mot de passe actuel *</label>
+              <label htmlFor="admin-profile-current-password" className="ef-label">Mot de passe actuel *</label>
               <input
+                id="admin-profile-current-password"
                 type="password"
                 className="ef-input"
                 value={passwords.currentPassword}
@@ -177,8 +182,9 @@ const AdminProfilePage = () => {
               />
             </div>
             <div className="ef-field">
-              <label className="ef-label">Nouveau mot de passe *</label>
+              <label htmlFor="admin-profile-new-password" className="ef-label">Nouveau mot de passe *</label>
               <input
+                id="admin-profile-new-password"
                 type="password"
                 className="ef-input"
                 minLength={6}
@@ -188,8 +194,9 @@ const AdminProfilePage = () => {
               />
             </div>
             <div className="ef-field">
-              <label className="ef-label">Confirmer *</label>
+              <label htmlFor="admin-profile-confirm-password" className="ef-label">Confirmer *</label>
               <input
+                id="admin-profile-confirm-password"
                 type="password"
                 className="ef-input"
                 minLength={6}

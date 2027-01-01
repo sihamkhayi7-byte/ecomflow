@@ -54,7 +54,7 @@ const InventoryPage = () => {
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const openAdjustModal = (product, defaultType = 'STOCK_IN') => {
@@ -73,12 +73,12 @@ const InventoryPage = () => {
     try {
       await inventoryService.adjustStock(adjustTarget.id, {
         type: adjustForm.type,
-        quantity: parseInt(adjustForm.quantity, 10),
+        quantity: Number.parseInt(adjustForm.quantity, 10),
         reason: adjustForm.reason || 'Mise à jour manuelle',
       });
       toast.success(`Stock mis à jour pour ${adjustTarget.name}.`);
       setAdjustTarget(null);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Impossible de modifier le stock.');
     } finally {
@@ -91,10 +91,10 @@ const InventoryPage = () => {
     if (!thresholdTarget) return;
     setSubmitting(true);
     try {
-      await inventoryService.updateThreshold(thresholdTarget.id, parseInt(thresholdVal, 10));
+      await inventoryService.updateThreshold(thresholdTarget.id, Number.parseInt(thresholdVal, 10));
       toast.success(`Seuil d'alerte mis à jour pour ${thresholdTarget.name}.`);
       setThresholdTarget(null);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Erreur lors de la mise à jour du seuil.');
     } finally {
@@ -211,11 +211,11 @@ const InventoryPage = () => {
             <div style={{ width: 260, maxWidth: '100%' }}>
               <SearchBar value={search} onChange={setSearch} placeholder="Rechercher produit ou SKU..." />
             </div>
-            <select className="ef-select" style={{ width: 180 }} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <select aria-label="Catégorie du produit" className="ef-select" style={{ width: 180 }} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
               <option value="">Toutes les catégories</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <select className="ef-select" style={{ width: 170 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <select aria-label="État du stock" className="ef-select" style={{ width: 170 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="ALL">Tous les états</option>
               <option value="IN_STOCK">En stock</option>
               <option value="LOW_STOCK">Stock faible</option>
@@ -249,16 +249,17 @@ const InventoryPage = () => {
             Stock actuel : <strong>{adjustTarget?.stockQuantity} unité(s)</strong>
           </div>
           <div className="ef-field">
-            <label className="ef-label">Opération</label>
-            <select className="ef-select" value={adjustForm.type} onChange={(e) => setAdjustForm({ ...adjustForm, type: e.target.value })}>
+            <label htmlFor="inventory-type" className="ef-label">Opération</label>
+            <select id="inventory-type" className="ef-select" value={adjustForm.type} onChange={(e) => setAdjustForm({ ...adjustForm, type: e.target.value })}>
               <option value="STOCK_IN">Entrée de stock (STOCK IN)</option>
               <option value="STOCK_OUT">Sortie de stock (STOCK OUT)</option>
               <option value="ADJUSTMENT">Ajustement exact (ADJUSTMENT)</option>
             </select>
           </div>
           <div className="ef-field">
-            <label className="ef-label">Quantité *</label>
+            <label htmlFor="inventory-quantity" className="ef-label">Quantité *</label>
             <input
+              id="inventory-quantity"
               type="number"
               min={adjustForm.type === 'ADJUSTMENT' ? '0' : '1'}
               className="ef-input"
@@ -268,8 +269,9 @@ const InventoryPage = () => {
             />
           </div>
           <div className="ef-field">
-            <label className="ef-label">Raison / Motif</label>
+            <label htmlFor="inventory-reason" className="ef-label">Raison / Motif</label>
             <input
+              id="inventory-reason"
               type="text"
               className="ef-input"
               placeholder="Ex: Réception fournisseur #124"
@@ -294,8 +296,9 @@ const InventoryPage = () => {
         }
       >
         <form onSubmit={handleThresholdSubmit} className="ef-field">
-          <label className="ef-label">Seuil d&apos;alerte stock faible</label>
+          <label htmlFor="inventory-threshold-val" className="ef-label">Seuil d&apos;alerte stock faible</label>
           <input
+            id="inventory-threshold-val"
             type="number"
             min="0"
             className="ef-input"

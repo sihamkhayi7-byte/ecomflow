@@ -1,5 +1,6 @@
+import useAppNavigate from '../../hooks/useAppNavigate';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Layers, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -17,7 +18,7 @@ const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
 
   const { register, login } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const toast = useToast();
 
   const handleSubmit = async (e) => {

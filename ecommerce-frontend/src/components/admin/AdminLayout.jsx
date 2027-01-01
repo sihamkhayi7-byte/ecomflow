@@ -37,7 +37,9 @@ const AdminLayout = ({ children }) => {
 
   return (
     <div className="admin-shell">
-      <div
+      <button
+        type="button"
+        aria-label="Fermer le menu de navigation"
         className={`admin-backdrop ${mobileOpen ? 'visible' : ''}`}
         onClick={() => setMobileOpen(false)}
       />

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Download, Upload, Eye, Edit2, Trash2 } from 'lucide-react';
 import productService from '../../services/productService';
 import categoryService from '../../services/categoryService';
@@ -32,7 +32,6 @@ const EMPTY_FORM = {
 
 const ProductsPage = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [products, setProducts] = useState([]);
@@ -150,11 +149,11 @@ const ProductsPage = () => {
         name: formData.name.trim(),
         description: formData.description.trim(),
         price: Number(formData.price),
-        stockQuantity: parseInt(formData.stockQuantity, 10),
+        stockQuantity: Number.parseInt(formData.stockQuantity, 10),
         categoryId: Number(formData.categoryId),
         sku: formData.sku.trim() || null,
         barcode: formData.barcode.trim() || null,
-        lowStockThreshold: formData.lowStockThreshold !== '' ? parseInt(formData.lowStockThreshold, 10) : 10,
+        lowStockThreshold: formData.lowStockThreshold !== '' ? Number.parseInt(formData.lowStockThreshold, 10) : 10,
         imageUrl: formData.imageUrl.trim() || null,
         galleryImages: formData.galleryText
           .split(',')
@@ -172,7 +171,7 @@ const ProductsPage = () => {
         toast.success('Produit créé avec succès.');
       }
       setFormOpen(false);
-      loadProducts();
+      await loadProducts();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Erreur lors de l’enregistrement du produit.');
     } finally {
@@ -202,7 +201,7 @@ const ProductsPage = () => {
       await productService.deleteProduct(deleteTarget.id);
       toast.success('Produit supprimé.');
       setDeleteTarget(null);
-      loadProducts();
+      await loadProducts();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Impossible de supprimer ce produit.');
     } finally {
@@ -252,7 +251,7 @@ const ProductsPage = () => {
       setImportResult(result);
       if (result.importedCount > 0) {
         toast.success(`${result.importedCount} produit(s) importé(s).`);
-        loadProducts();
+        await loadProducts();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Erreur lors de l’import CSV.');
@@ -313,14 +312,14 @@ const ProductsPage = () => {
       key: 'actions',
       label: 'Actions',
       render: (p) => (
-        <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(`/admin/products/${p.id}`)}
-            aria-label="Voir détails"
-            icon={Eye}
-          />
+        <div className="ef-row-actions">
+          <Link
+            className="ef-btn ef-btn-ghost ef-btn-sm ef-row-link"
+            to={`/admin/products/${p.id}`}
+            aria-label={`Voir les détails de ${p.name}`}
+          >
+            <Eye size={16} />
+          </Link>
           <Button
             variant="ghost"
             size="sm"
@@ -373,6 +372,7 @@ const ProductsPage = () => {
             </div>
 
             <select
+              aria-label="Catégorie du produit"
               className="ef-select"
               style={{ width: 180 }}
               value={filters.categoryId}
@@ -385,6 +385,7 @@ const ProductsPage = () => {
             </select>
 
             <select
+              aria-label="Disponibilité"
               className="ef-select"
               style={{ width: 160 }}
               value={filters.available}
@@ -396,6 +397,7 @@ const ProductsPage = () => {
             </select>
 
             <select
+              aria-label="Trier les produits"
               className="ef-select"
               style={{ width: 180 }}
               value={`${filters.sortBy}-${filters.sortDir}`}
@@ -427,7 +429,6 @@ const ProductsPage = () => {
           totalElements={totalElements}
           pageSize={pageSize}
           onPageChange={setPage}
-          onRowClick={(row) => navigate(`/admin/products/${row.id}`)}
           emptyTitle="Aucun produit trouvé"
           emptyDescription="Ajustez vos filtres ou ajoutez un nouveau produit au catalogue."
           emptyAction={<Button variant="primary" size="sm" onClick={openCreateModal}>Ajouter un produit</Button>}
@@ -452,8 +453,9 @@ const ProductsPage = () => {
         <form onSubmit={handleSaveProduct} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="ef-form-grid">
             <div className="ef-field">
-              <label className="ef-label">Nom du produit *</label>
+              <label htmlFor="products-name" className="ef-label">Nom du produit *</label>
               <input
+                id="products-name"
                 type="text"
                 className={`ef-input ${formErrors.name ? 'ef-input-error' : ''}`}
                 value={formData.name}
@@ -463,8 +465,9 @@ const ProductsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Catégorie *</label>
+              <label htmlFor="products-category-id" className="ef-label">Catégorie *</label>
               <select
+                id="products-category-id"
                 className={`ef-select ${formErrors.categoryId ? 'ef-input-error' : ''}`}
                 value={formData.categoryId}
                 onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
@@ -479,8 +482,9 @@ const ProductsPage = () => {
           </div>
 
           <div className="ef-field">
-            <label className="ef-label">Description</label>
+            <label htmlFor="products-description" className="ef-label">Description</label>
             <textarea
+              id="products-description"
               className="ef-textarea"
               rows={3}
               value={formData.description}
@@ -490,8 +494,9 @@ const ProductsPage = () => {
 
           <div className="ef-form-grid">
             <div className="ef-field">
-              <label className="ef-label">Prix (MAD) *</label>
+              <label htmlFor="products-price" className="ef-label">Prix (MAD) *</label>
               <input
+                id="products-price"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -503,8 +508,9 @@ const ProductsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Quantité en stock *</label>
+              <label htmlFor="products-stock-quantity" className="ef-label">Quantité en stock *</label>
               <input
+                id="products-stock-quantity"
                 type="number"
                 min="0"
                 className={`ef-input ${formErrors.stockQuantity ? 'ef-input-error' : ''}`}
@@ -517,8 +523,9 @@ const ProductsPage = () => {
 
           <div className="ef-form-grid">
             <div className="ef-field">
-              <label className="ef-label">SKU (auto-généré si vide)</label>
+              <label htmlFor="products-sku" className="ef-label">SKU (auto-généré si vide)</label>
               <input
+                id="products-sku"
                 type="text"
                 className="ef-input"
                 placeholder="ex: SKU-ELEC-001"
@@ -528,8 +535,9 @@ const ProductsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Code-barres</label>
+              <label htmlFor="products-barcode" className="ef-label">Code-barres</label>
               <input
+                id="products-barcode"
                 type="text"
                 className="ef-input"
                 placeholder="ex: 6110001000011"
@@ -541,8 +549,9 @@ const ProductsPage = () => {
 
           <div className="ef-form-grid">
             <div className="ef-field">
-              <label className="ef-label">Seuil d&apos;alerte stock faible</label>
+              <label htmlFor="products-low-stock-threshold" className="ef-label">Seuil d&apos;alerte stock faible</label>
               <input
+                id="products-low-stock-threshold"
                 type="number"
                 min="0"
                 className="ef-input"
@@ -552,26 +561,28 @@ const ProductsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Image principale (URL ou Upload)</label>
+              <label htmlFor="products-image-url" className="ef-label">Image principale (URL ou Upload)</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
+                  id="products-image-url"
                   type="text"
                   className="ef-input"
                   placeholder="https://..."
                   value={formData.imageUrl}
                   onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
                 />
-                <label className="ef-btn ef-btn-secondary ef-btn-sm" style={{ cursor: 'pointer' }}>
+                <label className="ef-btn ef-btn-secondary ef-btn-sm ef-upload">
                   {uploadingImage ? '...' : 'Upload'}
-                  <input type="file" accept="image/*" hidden onChange={handleImageUpload} />
+                  <input type="file" accept="image/*" disabled={uploadingImage} onChange={handleImageUpload} />
                 </label>
               </div>
             </div>
           </div>
 
           <div className="ef-field">
-            <label className="ef-label">Galerie d&apos;images (URLs séparées par des virgules)</label>
+            <label htmlFor="products-gallery-text" className="ef-label">Galerie d&apos;images (URLs séparées par des virgules)</label>
             <input
+              id="products-gallery-text"
               type="text"
               className="ef-input"
               placeholder="https://.../img1.jpg, https://.../img2.jpg"
@@ -635,7 +646,7 @@ const ProductsPage = () => {
           <p className="text-muted" style={{ fontSize: 13 }}>
             Colonnes attendues : <code>name,price,stockQuantity,categoryName,description,sku,barcode,lowStockThreshold,imageUrl</code>
           </p>
-          <input type="file" accept=".csv,text/csv" onChange={handleCsvFileSelect} className="ef-input" />
+          <input type="file" aria-label="Fichier CSV à importer" accept=".csv,text/csv" onChange={handleCsvFileSelect} className="ef-input" />
 
           {importRows.length > 0 && !importResult && (
             <div className="ef-alert ef-alert-info">

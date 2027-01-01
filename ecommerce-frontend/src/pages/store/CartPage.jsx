@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
 import productService from '../../services/productService';
 import { useCart } from '../../hooks/useCart';
@@ -14,30 +14,32 @@ import { formatPrice } from '../../utils/formatPrice';
 const CartPage = () => {
   const { items, subtotal, updateQuantity, removeItem, syncProducts } = useCart();
   const { settings } = useSettings();
-  const navigate = useNavigate();
   const toast = useToast();
-  const syncedIdsRef = useRef('');
-
-  // Synchronize live prices & stock quantities from backend
+  // Only refetch when the set of product IDs changes, not when prices update.
+  const productIds = items.map((item) => item.productId).join(',');
   useEffect(() => {
-    const ids = items.map((item) => item.productId);
-    const key = ids.join(',');
-    if (!key || syncedIdsRef.current === key) return;
-    syncedIdsRef.current = key;
-
+    if (!productIds) return undefined;
     let active = true;
-    Promise.all(ids.map((id) => productService.getProductById(id).catch(() => null))).then((results) => {
-      if (!active) return;
-      const freshMap = new Map();
-      results.forEach((p) => {
-        if (p) freshMap.set(p.id, p);
+    const requests = productIds.split(',').map((id) => productService.getProductById(id));
+    Promise.allSettled(requests)
+      .then((results) => {
+        if (!active) return;
+        const fresh = new Map();
+        for (const result of results) {
+          if (result.status === 'fulfilled' && result.value) {
+            fresh.set(result.value.id, result.value);
+          }
+        }
+        if (fresh.size) syncProducts(fresh);
+        if (fresh.size < results.length) {
+          toast.warning('Certains prix et stocks du panier n’ont pas pu être actualisés.');
+        }
+      })
+      .catch(() => {
+        if (active) toast.error('Impossible d’actualiser le panier.');
       });
-      if (freshMap.size > 0) syncProducts(freshMap);
-    });
-    return () => {
-      active = false;
-    };
-  }, [items, syncProducts]);
+    return () => { active = false; };
+  }, [productIds, syncProducts, toast]);
 
   const handleQty = (productId, nextQty) => {
     const res = updateQuantity(productId, nextQty);
@@ -81,11 +83,11 @@ const CartPage = () => {
             <table className="ef-table">
               <thead>
                 <tr>
-                  <th>Produit</th>
-                  <th>Prix unitaire</th>
-                  <th>Quantité</th>
-                  <th>Sous-total</th>
-                  <th className="text-right">Action</th>
+                  <th scope="col">Produit</th>
+                  <th scope="col">Prix unitaire</th>
+                  <th scope="col">Quantité</th>
+                  <th scope="col">Sous-total</th>
+                  <th scope="col" className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,14 +161,9 @@ const CartPage = () => {
             shippingCost={settings.shippingFee}
             freeShippingThreshold={settings.freeShippingThreshold}
           >
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              onClick={() => navigate('/checkout')}
-            >
+            <Link to="/checkout" className="ef-btn ef-btn-primary ef-btn-lg ef-btn-block">
               Passer la commande <ArrowRight size={16} />
-            </Button>
+            </Link>
           </CartSummary>
         </div>
       </div>

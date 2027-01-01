@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ShoppingCart, Heart, Star, Minus, Plus } from 'lucide-react';
 import productService from '../../services/productService';
 import reviewService from '../../services/reviewService';
@@ -17,7 +17,6 @@ import { formatPrice, formatDate } from '../../utils/formatPrice';
 
 const StoreProductDetailsPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
   const toast = useToast();
@@ -62,7 +61,7 @@ const StoreProductDetailsPage = () => {
   }, [id, isAuthenticated]);
 
   useEffect(() => {
-    loadProduct();
+    void loadProduct();
   }, [loadProduct]);
 
   const handleAddToCart = () => {
@@ -124,9 +123,9 @@ const StoreProductDetailsPage = () => {
   return (
     <div className="page-stack" style={{ gap: 32 }}>
       <div>
-        <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => navigate('/shop')}>
-          Retour à la boutique
-        </Button>
+        <Link className="ef-btn ef-btn-ghost ef-btn-sm" to="/shop">
+          <ArrowLeft size={16} /> Retour à la boutique
+        </Link>
       </div>
 
       <div className="grid-2" style={{ gap: 32 }}>
@@ -247,8 +246,9 @@ const StoreProductDetailsPage = () => {
           {isAuthenticated() && (
             <form onSubmit={handleReviewSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 18, borderBottom: '1px solid var(--color-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <label className="ef-label">Votre note :</label>
+                <label htmlFor="store-product-details-review-rating" className="ef-label">Votre note :</label>
                 <select
+                  id="store-product-details-review-rating"
                   className="ef-select"
                   style={{ width: 150 }}
                   value={reviewRating}
@@ -260,6 +260,7 @@ const StoreProductDetailsPage = () => {
                 </select>
               </div>
               <textarea
+                aria-label="Commentaire sur le produit"
                 className="ef-textarea"
                 rows={2}
                 placeholder="Partagez votre avis sur ce produit..."

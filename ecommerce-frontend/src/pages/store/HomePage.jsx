@@ -73,7 +73,7 @@ const HomePage = () => {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    loadHome();
+    void loadHome();
   }, [loadHome]);
 
   const handleAddToCart = (product) => {

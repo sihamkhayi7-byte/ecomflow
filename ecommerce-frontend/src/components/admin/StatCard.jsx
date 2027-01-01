@@ -1,10 +1,8 @@
-const StatCard = ({ title, value, meta, icon: Icon, tone = 'primary', onClick }) => {
-  return (
-    <div
-      className="ef-stat-card"
-      onClick={onClick}
-      style={onClick ? { cursor: 'pointer' } : undefined}
-    >
+import { Link } from 'react-router-dom';
+
+const StatCard = ({ title, value, meta, icon: Icon, tone = 'primary', to }) => {
+  const content = (
+    <>
       <div style={{ minWidth: 0 }}>
         <div className="ef-stat-label">{title}</div>
         <div className="ef-stat-value">{value}</div>
@@ -15,7 +13,13 @@ const StatCard = ({ title, value, meta, icon: Icon, tone = 'primary', onClick })
           <Icon size={20} />
         </div>
       )}
-    </div>
+    </>
+  );
+
+  return to ? (
+    <Link className="ef-stat-card" to={to}>{content}</Link>
+  ) : (
+    <div className="ef-stat-card">{content}</div>
   );
 };
 

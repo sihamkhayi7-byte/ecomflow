@@ -43,7 +43,7 @@ const ReportsPage = () => {
 
   useEffect(() => {
     if (period !== 'custom' || (startDate && endDate)) {
-      loadReports();
+      void loadReports();
     }
   }, [period, startDate, endDate, loadReports]);
 
@@ -109,8 +109,8 @@ const ReportsPage = () => {
             ))}
             {period === 'custom' && (
               <>
-                <input type="date" className="ef-input" style={{ width: 155 }} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                <input type="date" className="ef-input" style={{ width: 155 }} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <input aria-label="Date de début" type="date" className="ef-input" style={{ width: 155 }} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <input aria-label="Date de fin" type="date" className="ef-input" style={{ width: 155 }} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </>
             )}
           </div>
@@ -190,10 +190,10 @@ const ReportsPage = () => {
             <table className="ef-table">
               <thead>
                 <tr>
-                  <th>Produit</th>
-                  <th>Catégorie</th>
-                  <th>Unités vendues</th>
-                  <th>Revenu</th>
+                  <th scope="col">Produit</th>
+                  <th scope="col">Catégorie</th>
+                  <th scope="col">Unités vendues</th>
+                  <th scope="col">Revenu</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,10 +216,10 @@ const ReportsPage = () => {
             <table className="ef-table">
               <thead>
                 <tr>
-                  <th>Produit</th>
-                  <th>Stock</th>
-                  <th>Unités vendues</th>
-                  <th>Revenu</th>
+                  <th scope="col">Produit</th>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Unités vendues</th>
+                  <th scope="col">Revenu</th>
                 </tr>
               </thead>
               <tbody>

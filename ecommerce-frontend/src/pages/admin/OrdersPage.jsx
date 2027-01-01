@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ShoppingCart, Clock, Settings, CheckCircle2, XCircle, Download, Eye } from 'lucide-react';
 import orderService from '../../services/orderService';
 import adminService from '../../services/adminService';
@@ -15,7 +15,6 @@ import { exportToCsv } from '../../utils/csvUtils';
 
 const OrdersPage = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [orders, setOrders] = useState([]);
@@ -105,17 +104,9 @@ const OrdersPage = () => {
       key: 'actions',
       label: 'Actions',
       render: (o) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={Eye}
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/admin/orders/${o.id}`);
-          }}
-        >
-          Détails
-        </Button>
+        <Link className="ef-btn ef-btn-secondary ef-btn-sm ef-row-link" to={`/admin/orders/${o.id}`}>
+          <Eye size={16} /> Détails <span className="ef-sr-only">commande #{o.id}</span>
+        </Link>
       ),
     },
   ];
@@ -152,6 +143,7 @@ const OrdersPage = () => {
             </div>
 
             <select
+              aria-label="Statut de la commande"
               className="ef-select"
               style={{ width: 175 }}
               value={statusFilter}
@@ -198,7 +190,6 @@ const OrdersPage = () => {
           totalElements={totalElements}
           pageSize={pageSize}
           onPageChange={setPage}
-          onRowClick={(row) => navigate(`/admin/orders/${row.id}`)}
           emptyTitle="Aucune commande trouvée"
           emptyDescription="Aucune commande ne correspond à vos critères de recherche."
         />

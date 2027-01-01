@@ -14,7 +14,6 @@ const DataTable = ({
   totalElements,
   pageSize = 10,
   onPageChange,
-  onRowClick,
   rowClassName,
 }) => {
   if (loading && data.length === 0) {
@@ -31,7 +30,7 @@ const DataTable = ({
             <thead>
               <tr>
                 {columns.map((col) => (
-                  <th key={col.key} style={col.headerStyle}>
+                  <th scope="col" key={col.key} style={col.headerStyle}>
                     {col.label}
                   </th>
                 ))}
@@ -41,9 +40,7 @@ const DataTable = ({
               {data.map((row, rowIndex) => (
                 <tr
                   key={row.id ?? rowIndex}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={rowClassName ? rowClassName(row) : undefined}
-                  style={onRowClick ? { cursor: 'pointer' } : undefined}
                 >
                   {columns.map((col) => (
                     <td key={col.key} style={col.cellStyle}>

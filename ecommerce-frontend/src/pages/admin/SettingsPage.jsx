@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import useFormLoad from '../../hooks/useFormLoad';
 import { Save } from 'lucide-react';
 import settingsService from '../../services/settingsService';
 import userService from '../../services/userService';
 import { useSettings } from '../../hooks/useSettings';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/common/Button';
+import ErrorState from '../../components/common/ErrorState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 
 const SettingsPage = () => {
@@ -22,7 +24,6 @@ const SettingsPage = () => {
     freeShippingThreshold: '500',
     defaultLowStockThreshold: '10',
   });
-  const [loading, setLoading] = useState(true);
   const [savingStore, setSavingStore] = useState(false);
 
   const [passwordForm, setPasswordForm] = useState({
@@ -32,24 +33,22 @@ const SettingsPage = () => {
   });
   const [savingPassword, setSavingPassword] = useState(false);
 
-  useEffect(() => {
-    settingsService
-      .getSettings()
-      .then((data) => {
-        setStoreForm({
-          storeName: data.storeName || 'EcomFlow',
-          storeLogoUrl: data.storeLogoUrl || '',
-          storeEmail: data.storeEmail || '',
-          storeDescription: data.storeDescription || '',
-          currency: data.currency || 'MAD',
-          language: data.language || 'fr',
-          shippingFee: String(data.shippingFee ?? 0),
-          freeShippingThreshold: String(data.freeShippingThreshold ?? 500),
-          defaultLowStockThreshold: String(data.defaultLowStockThreshold ?? 10),
-        });
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { loading, loadFailed, retry } = useFormLoad(
+    () => settingsService.getSettings(),
+    (data) => {
+      setStoreForm({
+        storeName: data.storeName || 'EcomFlow',
+        storeLogoUrl: data.storeLogoUrl || '',
+        storeEmail: data.storeEmail || '',
+        storeDescription: data.storeDescription || '',
+        currency: data.currency || 'MAD',
+        language: data.language || 'fr',
+        shippingFee: String(data.shippingFee ?? 0),
+        freeShippingThreshold: String(data.freeShippingThreshold ?? 500),
+        defaultLowStockThreshold: String(data.defaultLowStockThreshold ?? 10),
+      });
+    }
+  );
 
   const handleSaveStore = async (e) => {
     e.preventDefault();
@@ -59,7 +58,7 @@ const SettingsPage = () => {
         ...storeForm,
         shippingFee: Number(storeForm.shippingFee || 0),
         freeShippingThreshold: Number(storeForm.freeShippingThreshold || 0),
-        defaultLowStockThreshold: parseInt(storeForm.defaultLowStockThreshold || '10', 10),
+        defaultLowStockThreshold: Number.parseInt(storeForm.defaultLowStockThreshold || '10', 10),
       });
       setGlobalSettings(updated);
       toast.success('Paramètres de la boutique enregistrés.');
@@ -89,6 +88,7 @@ const SettingsPage = () => {
   };
 
   if (loading) return <LoadingSkeleton variant="table" rows={5} />;
+  if (loadFailed) return <ErrorState onRetry={retry} />;
 
   return (
     <div className="page-stack">
@@ -111,8 +111,9 @@ const SettingsPage = () => {
           <form onSubmit={handleSaveStore} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="ef-form-grid">
               <div className="ef-field">
-                <label className="ef-label">Nom de la boutique *</label>
+                <label htmlFor="settings-store-name" className="ef-label">Nom de la boutique *</label>
                 <input
+                  id="settings-store-name"
                   type="text"
                   className="ef-input"
                   value={storeForm.storeName}
@@ -121,8 +122,9 @@ const SettingsPage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Email de contact</label>
+                <label htmlFor="settings-store-email" className="ef-label">Email de contact</label>
                 <input
+                  id="settings-store-email"
                   type="email"
                   className="ef-input"
                   value={storeForm.storeEmail}
@@ -132,8 +134,9 @@ const SettingsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Logo URL</label>
+              <label htmlFor="settings-store-logo-url" className="ef-label">Logo URL</label>
               <input
+                id="settings-store-logo-url"
                 type="url"
                 className="ef-input"
                 placeholder="https://..."
@@ -143,8 +146,9 @@ const SettingsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Description de la boutique</label>
+              <label htmlFor="settings-store-description" className="ef-label">Description de la boutique</label>
               <textarea
+                id="settings-store-description"
                 className="ef-textarea"
                 rows={2}
                 value={storeForm.storeDescription}
@@ -154,8 +158,9 @@ const SettingsPage = () => {
 
             <div className="ef-form-grid">
               <div className="ef-field">
-                <label className="ef-label">Devise</label>
+                <label htmlFor="settings-currency" className="ef-label">Devise</label>
                 <select
+                  id="settings-currency"
                   className="ef-select"
                   value={storeForm.currency}
                   onChange={(e) => setStoreForm({ ...storeForm, currency: e.target.value })}
@@ -164,8 +169,9 @@ const SettingsPage = () => {
                 </select>
               </div>
               <div className="ef-field">
-                <label className="ef-label">Langue</label>
+                <label htmlFor="settings-language" className="ef-label">Langue</label>
                 <select
+                  id="settings-language"
                   className="ef-select"
                   value={storeForm.language}
                   onChange={(e) => setStoreForm({ ...storeForm, language: e.target.value })}
@@ -178,8 +184,9 @@ const SettingsPage = () => {
 
             <div className="ef-form-grid">
               <div className="ef-field">
-                <label className="ef-label">Frais de livraison (MAD)</label>
+                <label htmlFor="settings-shipping-fee" className="ef-label">Frais de livraison (MAD)</label>
                 <input
+                  id="settings-shipping-fee"
                   type="number"
                   step="0.01"
                   min="0"
@@ -189,8 +196,9 @@ const SettingsPage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Seuil livraison gratuite (MAD)</label>
+                <label htmlFor="settings-free-shipping-threshold" className="ef-label">Seuil livraison gratuite (MAD)</label>
                 <input
+                  id="settings-free-shipping-threshold"
                   type="number"
                   step="0.01"
                   min="0"
@@ -202,8 +210,9 @@ const SettingsPage = () => {
             </div>
 
             <div className="ef-field">
-              <label className="ef-label">Seuil par défaut de stock faible</label>
+              <label htmlFor="settings-default-low-stock-threshold" className="ef-label">Seuil par défaut de stock faible</label>
               <input
+                id="settings-default-low-stock-threshold"
                 type="number"
                 min="1"
                 className="ef-input"
@@ -230,8 +239,9 @@ const SettingsPage = () => {
           </div>
           <form onSubmit={handleChangePassword} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="ef-field">
-              <label className="ef-label">Mot de passe actuel *</label>
+              <label htmlFor="settings-current-password" className="ef-label">Mot de passe actuel *</label>
               <input
+                id="settings-current-password"
                 type="password"
                 className="ef-input"
                 value={passwordForm.currentPassword}
@@ -240,8 +250,9 @@ const SettingsPage = () => {
               />
             </div>
             <div className="ef-field">
-              <label className="ef-label">Nouveau mot de passe *</label>
+              <label htmlFor="settings-new-password" className="ef-label">Nouveau mot de passe *</label>
               <input
+                id="settings-new-password"
                 type="password"
                 className="ef-input"
                 minLength={6}
@@ -251,8 +262,9 @@ const SettingsPage = () => {
               />
             </div>
             <div className="ef-field">
-              <label className="ef-label">Confirmer le mot de passe *</label>
+              <label htmlFor="settings-confirm-password" className="ef-label">Confirmer le mot de passe *</label>
               <input
+                id="settings-confirm-password"
                 type="password"
                 className="ef-input"
                 minLength={6}

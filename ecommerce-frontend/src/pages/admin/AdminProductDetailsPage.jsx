@@ -1,5 +1,6 @@
+import useAppNavigate from '../../hooks/useAppNavigate';
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit2, Trash2, Boxes } from 'lucide-react';
 import productService from '../../services/productService';
 import inventoryService from '../../services/inventoryService';
@@ -15,7 +16,7 @@ import { formatPrice, formatDate } from '../../utils/formatPrice';
 
 const AdminProductDetailsPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const toast = useToast();
 
   const [product, setProduct] = useState(null);
@@ -50,7 +51,7 @@ const AdminProductDetailsPage = () => {
   }, [id]);
 
   useEffect(() => {
-    loadDetails();
+    void loadDetails();
   }, [loadDetails]);
 
   const handleAdjustStock = async (e) => {
@@ -59,12 +60,12 @@ const AdminProductDetailsPage = () => {
     try {
       await inventoryService.adjustStock(id, {
         type: stockForm.type,
-        quantity: parseInt(stockForm.quantity, 10),
+        quantity: Number.parseInt(stockForm.quantity, 10),
         reason: stockForm.reason || 'Ajustement depuis la fiche produit',
       });
       toast.success('Stock mis à jour avec succès.');
       setStockModalOpen(false);
-      loadDetails();
+      await loadDetails();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Échec de mise à jour du stock.');
     } finally {
@@ -98,9 +99,9 @@ const AdminProductDetailsPage = () => {
     <div className="page-stack">
       <div className="page-header-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={() => navigate('/admin/products')}>
-            Retour
-          </Button>
+          <Link className="ef-btn ef-btn-secondary ef-btn-sm" to="/admin/products">
+            <ArrowLeft size={16} /> Retour
+          </Link>
           <div>
             <h1 className="page-title">{product.name}</h1>
             <p className="page-subtitle">SKU : {product.sku || '—'} • Catégorie : {product.categoryName}</p>
@@ -110,9 +111,9 @@ const AdminProductDetailsPage = () => {
           <Button variant="secondary" size="sm" icon={Boxes} onClick={() => setStockModalOpen(true)}>
             Mettre à jour le stock
           </Button>
-          <Button variant="secondary" size="sm" icon={Edit2} onClick={() => navigate('/admin/products')}>
-            Modifier dans Produits
-          </Button>
+          <Link className="ef-btn ef-btn-secondary ef-btn-sm" to="/admin/products">
+            <Edit2 size={16} /> Modifier dans Produits
+          </Link>
           <Button variant="danger" size="sm" icon={Trash2} onClick={() => setDeleteOpen(true)}>
             Supprimer
           </Button>
@@ -199,14 +200,14 @@ const AdminProductDetailsPage = () => {
           <table className="ef-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Type</th>
-                <th>Quantité</th>
-                <th>Avant</th>
-                <th>Après</th>
-                <th>Utilisateur</th>
-                <th>Raison</th>
-                <th>Date</th>
+                <th scope="col">ID</th>
+                <th scope="col">Type</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Avant</th>
+                <th scope="col">Après</th>
+                <th scope="col">Utilisateur</th>
+                <th scope="col">Raison</th>
+                <th scope="col">Date</th>
               </tr>
             </thead>
             <tbody>
@@ -249,8 +250,9 @@ const AdminProductDetailsPage = () => {
       >
         <form onSubmit={handleAdjustStock} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="ef-field">
-            <label className="ef-label">Type de mouvement</label>
+            <label htmlFor="admin-product-details-type" className="ef-label">Type de mouvement</label>
             <select
+              id="admin-product-details-type"
               className="ef-select"
               value={stockForm.type}
               onChange={(e) => setStockForm({ ...stockForm, type: e.target.value })}
@@ -261,8 +263,9 @@ const AdminProductDetailsPage = () => {
             </select>
           </div>
           <div className="ef-field">
-            <label className="ef-label">Quantité</label>
+            <label htmlFor="admin-product-details-quantity" className="ef-label">Quantité</label>
             <input
+              id="admin-product-details-quantity"
               type="number"
               min="0"
               className="ef-input"
@@ -272,8 +275,9 @@ const AdminProductDetailsPage = () => {
             />
           </div>
           <div className="ef-field">
-            <label className="ef-label">Raison</label>
+            <label htmlFor="admin-product-details-reason" className="ef-label">Raison</label>
             <input
+              id="admin-product-details-reason"
               type="text"
               className="ef-input"
               placeholder="Réapprovisionnement, inventaire..."

@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import useAppNavigate from '../../hooks/useAppNavigate';
+import { useState } from 'react';
+import useFormLoad from '../../hooks/useFormLoad';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Save, LogOut, Package, Heart, User } from 'lucide-react';
 import userService from '../../services/userService';
 import wishlistService from '../../services/wishlistService';
@@ -8,6 +10,7 @@ import { useCart } from '../../hooks/useCart';
 import { useToast } from '../../hooks/useToast';
 import ProductCard from '../../components/storefront/ProductCard';
 import Button from '../../components/common/Button';
+import ErrorState from '../../components/common/ErrorState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -17,7 +20,7 @@ const MyAccountPage = () => {
 
   const { logout, refreshUser } = useAuth();
   const { addItem } = useCart();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const toast = useToast();
 
   const [form, setForm] = useState({
@@ -36,29 +39,27 @@ const MyAccountPage = () => {
     confirmPassword: '',
   });
   const [wishlist, setWishlist] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    Promise.all([
+  const { loading, loadFailed, retry } = useFormLoad(
+    () => Promise.all([
       userService.getProfile(),
       wishlistService.getWishlist().catch(() => []),
-    ])
-      .then(([profile, wish]) => {
-        setForm({
-          username: profile.username || '',
-          fullName: profile.fullName || '',
-          email: profile.email || '',
-          phone: profile.phone || '',
-          address: profile.address || '',
-          city: profile.city || '',
-          postalCode: profile.postalCode || '',
-          country: profile.country || 'Maroc',
-        });
-        setWishlist(wish || []);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    ]),
+    ([profile, wish]) => {
+      setForm({
+        username: profile.username || '',
+        fullName: profile.fullName || '',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        address: profile.address || '',
+        city: profile.city || '',
+        postalCode: profile.postalCode || '',
+        country: profile.country || 'Maroc',
+      });
+      setWishlist(wish || []);
+    }
+  );
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -100,6 +101,7 @@ const MyAccountPage = () => {
   };
 
   if (loading) return <LoadingSkeleton variant="table" rows={5} />;
+  if (loadFailed) return <ErrorState onRetry={retry} />;
 
   return (
     <div className="page-stack">
@@ -173,8 +175,9 @@ const MyAccountPage = () => {
             <form onSubmit={handleSaveProfile} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="ef-form-grid">
                 <div className="ef-field">
-                  <label className="ef-label">Nom complet</label>
+                  <label htmlFor="my-account-full-name" className="ef-label">Nom complet</label>
                   <input
+                    id="my-account-full-name"
                     type="text"
                     className="ef-input"
                     value={form.fullName}
@@ -182,8 +185,9 @@ const MyAccountPage = () => {
                   />
                 </div>
                 <div className="ef-field">
-                  <label className="ef-label">Email *</label>
+                  <label htmlFor="my-account-email" className="ef-label">Email *</label>
                   <input
+                    id="my-account-email"
                     type="email"
                     className="ef-input"
                     value={form.email}
@@ -195,8 +199,9 @@ const MyAccountPage = () => {
 
               <div className="ef-form-grid">
                 <div className="ef-field">
-                  <label className="ef-label">Téléphone</label>
+                  <label htmlFor="my-account-phone" className="ef-label">Téléphone</label>
                   <input
+                    id="my-account-phone"
                     type="tel"
                     className="ef-input"
                     value={form.phone}
@@ -204,8 +209,9 @@ const MyAccountPage = () => {
                   />
                 </div>
                 <div className="ef-field">
-                  <label className="ef-label">Pays</label>
+                  <label htmlFor="my-account-country" className="ef-label">Pays</label>
                   <input
+                    id="my-account-country"
                     type="text"
                     className="ef-input"
                     value={form.country}
@@ -215,8 +221,9 @@ const MyAccountPage = () => {
               </div>
 
               <div className="ef-field">
-                <label className="ef-label">Adresse</label>
+                <label htmlFor="my-account-address" className="ef-label">Adresse</label>
                 <input
+                  id="my-account-address"
                   type="text"
                   className="ef-input"
                   value={form.address}
@@ -226,8 +233,9 @@ const MyAccountPage = () => {
 
               <div className="ef-form-grid">
                 <div className="ef-field">
-                  <label className="ef-label">Ville</label>
+                  <label htmlFor="my-account-city" className="ef-label">Ville</label>
                   <input
+                    id="my-account-city"
                     type="text"
                     className="ef-input"
                     value={form.city}
@@ -235,8 +243,9 @@ const MyAccountPage = () => {
                   />
                 </div>
                 <div className="ef-field">
-                  <label className="ef-label">Code postal</label>
+                  <label htmlFor="my-account-postal-code" className="ef-label">Code postal</label>
                   <input
+                    id="my-account-postal-code"
                     type="text"
                     className="ef-input"
                     value={form.postalCode}
@@ -259,8 +268,9 @@ const MyAccountPage = () => {
             </div>
             <form onSubmit={handlePasswordSubmit} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="ef-field">
-                <label className="ef-label">Mot de passe actuel *</label>
+                <label htmlFor="my-account-current-password" className="ef-label">Mot de passe actuel *</label>
                 <input
+                  id="my-account-current-password"
                   type="password"
                   className="ef-input"
                   value={passwords.currentPassword}
@@ -269,8 +279,9 @@ const MyAccountPage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Nouveau mot de passe *</label>
+                <label htmlFor="my-account-new-password" className="ef-label">Nouveau mot de passe *</label>
                 <input
+                  id="my-account-new-password"
                   type="password"
                   className="ef-input"
                   minLength={6}
@@ -280,8 +291,9 @@ const MyAccountPage = () => {
                 />
               </div>
               <div className="ef-field">
-                <label className="ef-label">Confirmer *</label>
+                <label htmlFor="my-account-confirm-password" className="ef-label">Confirmer *</label>
                 <input
+                  id="my-account-confirm-password"
                   type="password"
                   className="ef-input"
                   minLength={6}

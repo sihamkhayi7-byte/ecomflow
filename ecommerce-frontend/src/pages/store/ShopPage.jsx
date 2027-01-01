@@ -135,6 +135,7 @@ const ShopPage = () => {
             </div>
 
             <select
+              aria-label="Catégorie du produit"
               className="ef-select"
               style={{ width: 175 }}
               value={filters.categoryId}
@@ -147,6 +148,7 @@ const ShopPage = () => {
             </select>
 
             <input
+              aria-label="Prix minimum"
               type="number"
               className="ef-input"
               style={{ width: 120 }}
@@ -156,6 +158,7 @@ const ShopPage = () => {
               onChange={(e) => { setFilters((f) => ({ ...f, minPrice: e.target.value })); setPage(0); }}
             />
             <input
+              aria-label="Prix maximum"
               type="number"
               className="ef-input"
               style={{ width: 120 }}
@@ -166,6 +169,7 @@ const ShopPage = () => {
             />
 
             <select
+              aria-label="Disponibilité"
               className="ef-select"
               style={{ width: 155 }}
               value={filters.availability}
@@ -177,6 +181,7 @@ const ShopPage = () => {
             </select>
 
             <select
+              aria-label="Trier les produits"
               className="ef-select"
               style={{ width: 165 }}
               value={`${filters.sortBy}-${filters.sortDir}`}

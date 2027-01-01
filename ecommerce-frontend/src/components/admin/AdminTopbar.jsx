@@ -1,5 +1,6 @@
+import useAppNavigate from '../../hooks/useAppNavigate';
 import { useState, useRef, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Menu,
   PanelLeftClose,
@@ -32,7 +33,7 @@ const ROUTE_LABELS = {
 const AdminTopbar = ({ collapsed, onToggleCollapse, onOpenMobile, unreadCount = 0 }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -112,7 +113,7 @@ const AdminTopbar = ({ collapsed, onToggleCollapse, onOpenMobile, unreadCount = 
           <div className="ef-search">
             <Search size={15} className="ef-search-icon" />
             <input
-              type="search"
+              type="search" aria-label="Rechercher un produit ou une commande"
               className="ef-input"
               placeholder="Rechercher produit, SKU, #commande..."
               value={searchQuery}
@@ -151,27 +152,27 @@ const AdminTopbar = ({ collapsed, onToggleCollapse, onOpenMobile, unreadCount = 
 
           {menuOpen && (
             <div className="admin-profile-menu">
-              <button
-                type="button"
+              <Link
+                to="/admin/profile"
                 className="admin-profile-menu-item"
-                onClick={() => { setMenuOpen(false); navigate('/admin/profile'); }}
+                onClick={() => setMenuOpen(false)}
               >
                 <User size={15} /> Mon profil
-              </button>
-              <button
-                type="button"
+              </Link>
+              <Link
+                to="/admin/settings"
                 className="admin-profile-menu-item"
-                onClick={() => { setMenuOpen(false); navigate('/admin/settings'); }}
+                onClick={() => setMenuOpen(false)}
               >
                 <Settings size={15} /> Paramètres
-              </button>
-              <button
-                type="button"
+              </Link>
+              <Link
+                to="/"
                 className="admin-profile-menu-item"
-                onClick={() => { setMenuOpen(false); navigate('/'); }}
+                onClick={() => setMenuOpen(false)}
               >
                 <Store size={15} /> Boutique client
-              </button>
+              </Link>
               <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)', margin: '6px 0' }} />
               <button
                 type="button"

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Package,
   FolderTree,
@@ -23,7 +23,6 @@ const DashboardPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -39,7 +38,7 @@ const DashboardPage = () => {
   }, []);
 
   useEffect(() => {
-    loadDashboard();
+    void loadDashboard();
   }, [loadDashboard]);
 
   if (loading && !data) {
@@ -84,9 +83,9 @@ const DashboardPage = () => {
           <Button variant="secondary" size="sm" onClick={loadDashboard} loading={loading} icon={RefreshCw}>
             Actualiser
           </Button>
-          <Button variant="primary" size="sm" onClick={() => navigate('/admin/products')}>
+          <Link className="ef-btn ef-btn-primary ef-btn-sm" to="/admin/products">
             Gérer les produits
-          </Button>
+          </Link>
         </div>
       </div>
 
@@ -98,7 +97,7 @@ const DashboardPage = () => {
           meta={`${data?.totalStockUnits ?? 0} unités en stock`}
           icon={Package}
           tone="primary"
-          onClick={() => navigate('/admin/products')}
+          to="/admin/products"
         />
         <StatCard
           title="Total Catégories"
@@ -106,7 +105,7 @@ const DashboardPage = () => {
           meta="Catalogue structuré"
           icon={FolderTree}
           tone="info"
-          onClick={() => navigate('/admin/categories')}
+          to="/admin/categories"
         />
         <StatCard
           title="Total Commandes"
@@ -114,7 +113,7 @@ const DashboardPage = () => {
           meta={`Panier moyen : ${formatPrice(data?.averageOrderValue)}`}
           icon={ShoppingCart}
           tone="primary"
-          onClick={() => navigate('/admin/orders')}
+          to="/admin/orders"
         />
         <StatCard
           title="Chiffre d'affaires"
@@ -122,7 +121,7 @@ const DashboardPage = () => {
           meta="Hors commandes annulées"
           icon={Banknote}
           tone="success"
-          onClick={() => navigate('/admin/reports')}
+          to="/admin/reports"
         />
         <StatCard
           title="Stock Faible"
@@ -130,7 +129,7 @@ const DashboardPage = () => {
           meta="Sous le seuil d'alerte"
           icon={AlertTriangle}
           tone="warning"
-          onClick={() => navigate('/admin/inventory')}
+          to="/admin/inventory"
         />
         <StatCard
           title="Rupture de Stock"
@@ -138,7 +137,7 @@ const DashboardPage = () => {
           meta="Réapprovisionnement requis"
           icon={XCircle}
           tone="danger"
-          onClick={() => navigate('/admin/inventory')}
+          to="/admin/inventory"
         />
       </div>
 
@@ -236,11 +235,11 @@ const DashboardPage = () => {
             <table className="ef-table">
               <thead>
                 <tr>
-                  <th>Commande</th>
-                  <th>Client</th>
-                  <th>Date</th>
-                  <th>Total</th>
-                  <th>Statut</th>
+                  <th scope="col">Commande</th>
+                  <th scope="col">Client</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Statut</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,12 +251,10 @@ const DashboardPage = () => {
                   </tr>
                 ) : (
                   data.recentOrders.map((order) => (
-                    <tr
-                      key={order.id}
-                      onClick={() => navigate(`/admin/orders/${order.id}`)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className="font-mono">#{order.id}</td>
+                    <tr key={order.id}>
+                      <td className="font-mono">
+                        <Link className="ef-row-link" to={`/admin/orders/${order.id}`}>#{order.id}</Link>
+                      </td>
                       <td>{order.username}</td>
                       <td className="text-muted">{formatDate(order.createdAt)}</td>
                       <td><strong>{formatPrice(order.totalAmount)}</strong></td>
@@ -282,9 +279,9 @@ const DashboardPage = () => {
               <p className="text-muted">Aucune donnée de vente disponible.</p>
             ) : (
               data.topSellingProducts.map((item) => (
-                <div
+                <Link
                   key={item.productId}
-                  onClick={() => navigate(`/admin/products/${item.productId}`)}
+                  to={`/admin/products/${item.productId}`}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -302,7 +299,7 @@ const DashboardPage = () => {
                     </div>
                   </div>
                   <strong style={{ fontSize: 13.5, whiteSpace: 'nowrap' }}>{formatPrice(item.revenue)}</strong>
-                </div>
+                </Link>
               ))
             )}
           </div>

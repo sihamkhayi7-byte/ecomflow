@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock, Truck, Package, XCircle } from 'lucide-react';
 import orderService from '../../services/orderService';
 import { useToast } from '../../hooks/useToast';
@@ -23,7 +23,6 @@ const TIMELINE_STEPS = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVE
 
 const AdminOrderDetailsPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [order, setOrder] = useState(null);
@@ -50,7 +49,7 @@ const AdminOrderDetailsPage = () => {
   }, [id]);
 
   useEffect(() => {
-    loadOrder();
+    void loadOrder();
   }, [loadOrder]);
 
   const handleUpdateStatus = async (e) => {
@@ -96,9 +95,9 @@ const AdminOrderDetailsPage = () => {
     <div className="page-stack">
       <div className="page-header-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={() => navigate('/admin/orders')}>
-            Retour
-          </Button>
+          <Link className="ef-btn ef-btn-secondary ef-btn-sm" to="/admin/orders">
+            <ArrowLeft size={16} /> Retour
+          </Link>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <h1 className="page-title">Commande #{order.id}</h1>
@@ -193,10 +192,10 @@ const AdminOrderDetailsPage = () => {
             <table className="ef-table">
               <thead>
                 <tr>
-                  <th>Produit</th>
-                  <th>Prix unitaire</th>
-                  <th>Quantité</th>
-                  <th className="text-right">Sous-total</th>
+                  <th scope="col">Produit</th>
+                  <th scope="col">Prix unitaire</th>
+                  <th scope="col">Quantité</th>
+                  <th scope="col" className="text-right">Sous-total</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,16 +235,17 @@ const AdminOrderDetailsPage = () => {
               </div>
               <form onSubmit={handleUpdateStatus} className="ef-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="ef-field">
-                  <label className="ef-label">Nouveau statut autorisé</label>
-                  <select className="ef-select" value={targetStatus} onChange={(e) => setTargetStatus(e.target.value)}>
+                  <label htmlFor="admin-order-details-target-status" className="ef-label">Nouveau statut autorisé</label>
+                  <select id="admin-order-details-target-status" className="ef-select" value={targetStatus} onChange={(e) => setTargetStatus(e.target.value)}>
                     {allowedNext.map((st) => (
                       <option key={st} value={st}>{st}</option>
                     ))}
                   </select>
                 </div>
                 <div className="ef-field">
-                  <label className="ef-label">Note (optionnelle)</label>
+                  <label htmlFor="admin-order-details-status-note" className="ef-label">Note (optionnelle)</label>
                   <input
+                    id="admin-order-details-status-note"
                     type="text"
                     className="ef-input"
                     placeholder="Ex: Colis remis au transporteur"

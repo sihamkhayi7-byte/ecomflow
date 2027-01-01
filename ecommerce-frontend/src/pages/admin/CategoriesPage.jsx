@@ -42,7 +42,7 @@ const CategoriesPage = () => {
   }, []);
 
   useEffect(() => {
-    loadCategories();
+    void loadCategories();
   }, [loadCategories]);
 
   const openCreate = () => {
@@ -78,7 +78,7 @@ const CategoriesPage = () => {
         toast.success('Catégorie créée.');
       }
       setModalOpen(false);
-      loadCategories();
+      await loadCategories();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Erreur lors de la sauvegarde.');
     } finally {
@@ -93,7 +93,7 @@ const CategoriesPage = () => {
       await categoryService.remove(deleteTarget.id);
       toast.success('Catégorie supprimée.');
       setDeleteTarget(null);
-      loadCategories();
+      await loadCategories();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Suppression refusée : cette catégorie contient des produits.');
       setDeleteTarget(null);
@@ -224,8 +224,9 @@ const CategoriesPage = () => {
       >
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="ef-field">
-            <label className="ef-label">Nom *</label>
+            <label htmlFor="categories-name" className="ef-label">Nom *</label>
             <input
+              id="categories-name"
               type="text"
               className="ef-input"
               value={formData.name}
@@ -234,8 +235,9 @@ const CategoriesPage = () => {
             />
           </div>
           <div className="ef-field">
-            <label className="ef-label">Description</label>
+            <label htmlFor="categories-description" className="ef-label">Description</label>
             <textarea
+              id="categories-description"
               className="ef-textarea"
               rows={3}
               value={formData.description}
@@ -243,8 +245,9 @@ const CategoriesPage = () => {
             />
           </div>
           <div className="ef-field">
-            <label className="ef-label">Image URL</label>
+            <label htmlFor="categories-image-url" className="ef-label">Image URL</label>
             <input
+              id="categories-image-url"
               type="url"
               className="ef-input"
               placeholder="https://..."
